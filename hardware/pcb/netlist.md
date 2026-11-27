@@ -1,5 +1,12 @@
 # QuranNode mainboard — schematic / netlist
 
+> **Respin v3 (2026-11-27) deltas — `kicad/gen_netlist.py` is the source of truth:**
+> backlight is GPIO15 → 100 R → LCD `LED` pin (Q1 removed); centre button reaches GPIO21
+> through a second BAT54 (`NAV_SNS`); Q_VBUS (2N7002, gate = VBUS via 10k/100k) also pulls
+> `PWR_G` low so USB keeps the board powered; TP4056 PROG = 2 × 1k (600 mA); headphone
+> DC-block caps removed; PAM8302A sits at the speaker connector.
+
+
 Everything you need to capture the schematic in KiCad: every block, pin, net, and
 reference-design passive. Connections are given **by pin *name*** (the KiCad symbol
 labels its pins by name/GPIO), so you wire symbol-pin-to-net without needing package

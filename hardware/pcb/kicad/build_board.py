@@ -13,7 +13,10 @@ import pcbnew
 import gen_board_outline as G
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FPDIR = "/Volumes/KiCad/KiCad/KiCad.app/Contents/SharedSupport/footprints"
+# footprint libs: installed KiCad.app (~/Applications or /Applications) or the mounted DMG
+FPDIR = next(d for d in (os.path.expanduser("~/Applications/KiCad.app/Contents/SharedSupport/footprints"),
+                         "/Applications/KiCad.app/Contents/SharedSupport/footprints",
+                         "/Volumes/KiCad/KiCad/KiCad.app/Contents/SharedSupport/footprints") if os.path.isdir(d))
 NET = os.path.join(HERE, "qurannode.net")
 OUT = os.path.join(HERE, "qurannode.kicad_pcb")
 DSN = os.path.join(HERE, "qurannode.dsn")
@@ -104,46 +107,120 @@ def occ_ext(fp):
     except Exception: pass
     return (xm+0.5, ym+0.5)
 
-GRID, occ = 1.0, set()
-def _cells(cx,cy,hw,hh):
-    return [(gx,gy) for gx in range(int((cx-hw)//GRID),int((cx+hw)//GRID)+1)
-                     for gy in range(int((cy-hh)//GRID),int((cy+hh)//GRID)+1)]
-def place(cx,cy,hw,hh,ow,oh):
-    # clamp keeps COPPER on-board (pad extents hw/hh — a jack barrel may overhang
-    # the edge); the occupancy grid uses ow/oh (courtyard) so bodies never collide.
-    cx,cy=clamp(cx,cy,hw,hh)
-    cand=[(cx,cy)]+[(cx+r*0.9*math.cos(math.radians(a)),cy+r*0.9*math.sin(math.radians(a)))
-                    for r in range(1,95) for a in range(0,360,18)]
-    for nx,ny in cand:
-        nx,ny=clamp(nx,ny,hw,hh); cells=_cells(nx,ny,ow,oh)
-        if all(c not in occ for c in cells): occ.update(cells); return (nx,ny)
-    occ.update(_cells(cx,cy,ow,oh)); return (cx,cy)
+# ---------------------------------------------------------------- placement
+# Three tiers, all collision-checked with real rectangles (pads U courtyard):
+#   1. ANCHORS   -- enclosure-fixed parts (connectors, module, mic, nav) at their CAD spots
+#   2. FIXED     -- second-tier ICs pinned by hand (regulator, P-FET, ESD, amp, buttons)
+#   3. HINTED    -- every passive / small semi goes to the nearest free spot to the IC pad
+#                   it serves (placement_hints.json from gen_netlist.py), rotated so its
+#                   matching pad faces that pin.
+# The previous "centroid of connected anchors" rule put the buck-boost inductor 60 mm
+# from its IC and every decoupling cap in one clump -- DRC-clean but electrically broken.
+import json
+H = json.load(open(os.path.join(HERE, "placement_hints.json")))
+TAG = H["tag"]
+FIXED = {                       # tag -> pad-array centre (x, y), board mm
+    "REG":   (43.0, 113.0),     # TPS63020 + L1 + caps cluster, right of the battery JST
+    "QPWR":  (36.5, 105.5),     # soft-latch P-FET between J5 (cell) and the regulator
+    "ESD":   (37.6, 145.6),     # USBLC6 beside the USB-C receptacle
+    "AMP":   (53.5, 23.5),      # PAM8302A at the speaker connector J4
+    "RST":   (53.95, 110.7),
+    "BOOT":  (54.34, 119.6),
+}
+EDGE_M, GAP = 0.8, 0.3          # copper-to-board-edge margin, body-to-body gap
 
-pos = {}
-for ref in REF_ANCHOR:                               # anchors first, at their enclosure spots
-    if ref in fp_objs:
-        hw,hh=half_ext(fp_objs[ref]); ow,oh=occ_ext(fp_objs[ref])
-        pos[ref]=place(*REF_ANCHOR[ref], hw, hh, ow, oh)
-anchor_xy = dict(pos)
-# The microSD pull-ups (SD_CS/SD_MOSI/SD_MISO) share the huge +3V3 net, so the plain
-# centroid drags them to the power cluster (far from J2) and FR can't route SD_MISO.
-# Pin any R that touches an SD signal net next to J2 (microSD), before the centroid pass.
-SD_SIGS = {"SD_CS","SD_MOSI","SD_MISO","SD_CLK"}
-SD_ANCHOR = REF_ANCHOR.get("J2")
-for ref in comps:
-    if ref.startswith("R") and SD_ANCHOR and (ref_nets.get(ref,()) & SD_SIGS):
-        REF_ANCHOR.setdefault(ref, SD_ANCHOR)
-for ref in list(REF_ANCHOR):                         # (re)place any newly-anchored SD pull-ups
-    if ref in fp_objs and ref not in pos:
-        hw,hh=half_ext(fp_objs[ref]); ow,oh=occ_ext(fp_objs[ref])
-        pos[ref]=place(*REF_ANCHOR[ref], hw, hh, ow, oh)
-        anchor_xy[ref]=pos[ref]
-for ref in comps:                                    # rest: centroid of connected anchors
-    if ref in pos or ref not in fp_objs: continue
-    axy=[anchor_xy[o] for nm in ref_nets.get(ref,()) for o,_ in nets[nm] if o in anchor_xy]
-    cx,cy=(sum(p[0] for p in axy)/len(axy),sum(p[1] for p in axy)/len(axy)) if axy else (G.BW/2,G.BH/2)
-    hw,hh=half_ext(fp_objs[ref]); ow,oh=occ_ext(fp_objs[ref]); pos[ref]=place(cx,cy,hw,hh,ow,oh)
-print(f"placed {len(pos)} parts (size-aware); J3 header rotated horizontal")
+def geom(fp, rot):
+    """(pads-centre offset from origin, bbox rel. to pads centre, {pad: offset}) at rot."""
+    fp.SetPosition(pcbnew.VECTOR2I(0, 0)); fp.SetOrientationDegrees(rot)
+    ps = list(fp.Pads())
+    ex = [(pcbnew.ToMM(p.GetBoundingBox().GetLeft()), pcbnew.ToMM(p.GetBoundingBox().GetTop()),
+           pcbnew.ToMM(p.GetBoundingBox().GetRight()), pcbnew.ToMM(p.GetBoundingBox().GetBottom())) for p in ps]
+    cx = (min(pcbnew.ToMM(p.GetPosition().x) for p in ps) + max(pcbnew.ToMM(p.GetPosition().x) for p in ps)) / 2
+    cy = (min(pcbnew.ToMM(p.GetPosition().y) for p in ps) + max(pcbnew.ToMM(p.GetPosition().y) for p in ps)) / 2
+    x0, y0, x1, y1 = min(e[0] for e in ex), min(e[1] for e in ex), max(e[2] for e in ex), max(e[3] for e in ex)
+    rects = []
+    is_module = "ESP32" in str(fp.GetFPID().GetLibItemName())
+    if not is_module:                       # (module courtyard = body U antenna keep-out; split below)
+        try:
+            fp.BuildCourtyardCaches(); cy_ = fp.GetCourtyard(pcbnew.F_CrtYd)
+            if cy_.OutlineCount():
+                bb = cy_.BBox()
+                x0, y0 = min(x0, pcbnew.ToMM(bb.GetLeft())), min(y0, pcbnew.ToMM(bb.GetTop()))
+                x1, y1 = max(x1, pcbnew.ToMM(bb.GetRight())), max(y1, pcbnew.ToMM(bb.GetBottom()))
+        except Exception: pass
+    rects.append((x0 - cx, y0 - cy, x1 - cx, y1 - cy))
+    if is_module:                           # antenna keep-out rule area: nothing may sit in it
+        for z in fp.Zones():
+            bb = z.GetBoundingBox()
+            rects.append((pcbnew.ToMM(bb.GetLeft()) - cx, pcbnew.ToMM(bb.GetTop()) - cy,
+                          pcbnew.ToMM(bb.GetRight()) - cx, pcbnew.ToMM(bb.GetBottom()) - cy))
+    pads = {}
+    for p in ps:
+        pads.setdefault(p.GetNumber(), (pcbnew.ToMM(p.GetPosition().x) - cx, pcbnew.ToMM(p.GetPosition().y) - cy))
+    return rects, pads
+
+occ = []                                    # placed rectangles (x0,y0,x1,y1)
+def free(rects, x, y):
+    for (a, b_, c, d) in rects:
+        a, b_, c, d = a + x, b_ + y, c + x, d + y
+        for (p, q, r_, s_) in occ:
+            if a < r_ + GAP and c > p - GAP and b_ < s_ + GAP and d > q - GAP: return False
+    return True
+def inboard(rects, x, y):
+    a, b_, c, d = rects[0]
+    return a + x >= EDGE_M and c + x <= G.BW - EDGE_M and b_ + y >= EDGE_M and d + y <= G.BH - EDGE_M
+
+pos, rot_of, padxy = {}, {}, {}             # ref -> centre, rotation, {pad: abs xy}
+def commit(ref, x, y, rot):
+    rects, pads = geom(fp_objs[ref], rot)
+    if not free(rects, x, y): print(f"  !! {ref} overlaps an earlier part at ({x:.1f},{y:.1f})")
+    occ.extend((a + x, b_ + y, c + x, d + y) for (a, b_, c, d) in rects)
+    pos[ref], rot_of[ref] = (x, y), rot
+    padxy[ref] = {n_: (px + x, py + y) for n_, (px, py) in pads.items()}
+
+pin_net = {(ref, pin): nm for nm, nodes in nets.items() for ref, pin in nodes}
+RAILS = {"GND", "+3V3", "VSYS", "VBAT", "VBUS"}
+
+# tier 1: enclosure anchors (orientation was set at load: header 90, uSD/jack 180)
+for ref, axy in REF_ANCHOR.items():
+    if ref not in fp_objs or axy is None: continue
+    fp = fp_objs[ref]; rot = fp.GetOrientationDegrees()
+    hw, hh = half_ext(fp)
+    x, y = clamp(*axy, hw, hh)
+    rects, _ = geom(fp, rot)
+    while not free(rects, x, y) and x < G.BW: x += 0.5     # e.g. the DAC slides right, off the jack
+    commit(ref, x, y, rot)
+# tier 2: hand-pinned ICs
+for tag, (x, y) in FIXED.items():
+    commit(TAG[tag], x, y, 0)
+# tier 3: hinted parts, in priority order
+STEP, REACH = 0.25, 14.0
+for ref, tref, tpad in H["near"]:
+    if ref in pos: continue
+    tx, ty = padxy[tref][tpad]
+    tnet = pin_net.get((tref, tpad))
+    best = None
+    for rot in (0, 90, 180, 270):
+        rects, pads = geom(fp_objs[ref], rot)
+        # the pad that must sit at the target: same net if the part touches it, else the
+        # part's first non-rail pad, else its centre.
+        mine = [pd for pd in pads if pin_net.get((ref, pd)) == tnet] or \
+               [pd for pd in pads if pin_net.get((ref, pd)) not in RAILS]
+        ox, oy = pads[mine[0]] if mine else (0.0, 0.0)
+        n_ = int(REACH / STEP)
+        for i in range(-n_, n_ + 1):
+            for j in range(-n_, n_ + 1):
+                x, y = tx + i * STEP, ty + j * STEP
+                cost = math.hypot(x + ox - tx, y + oy - ty)
+                if best is not None and cost >= best[0]: continue
+                if inboard(rects, x, y) and free(rects, x, y): best = (cost, x, y, rot)
+    if best is None:
+        print(f"  !! no room for {ref} near {tref}.{tpad}"); best = (0, tx, ty, 0)
+    commit(ref, best[1], best[2], best[3])
+    if best[0] > 6: print(f"  ?? {ref} landed {best[0]:.1f} mm from {tref}.{tpad}")
+missing = [r for r in comps if r not in pos and r in fp_objs]
+if missing: sys.exit(f"unplaced parts (add a hint in gen_netlist.py): {missing}")
+print(f"placed {len(pos)} parts (anchors + pinned ICs + pad-hinted passives)")
 
 # ---------------------------------------------------------------- build board
 board = pcbnew.NewBoard(OUT)
@@ -171,6 +248,7 @@ lcd.SetStart(V(3.9,2)); lcd.SetEnd(V(58.9,99))
 lcd.SetLayer(pcbnew.F_SilkS); lcd.SetWidth(mm(0.15)); board.Add(lcd)
 # place footprints so each part's pad-array CENTRE lands on its computed position
 for ref, fp in fp_objs.items():
+    fp.SetOrientationDegrees(rot_of[ref])
     fp.SetPosition(V(*pos[ref]))
     ps=list(fp.Pads()); xs=[p.GetPosition().x for p in ps]; ys=[p.GetPosition().y for p in ps]
     c=pcbnew.VECTOR2I((min(xs)+max(xs))//2, (min(ys)+max(ys))//2)
@@ -216,3 +294,29 @@ try:
 except TypeError:
     pcbnew.ExportSpecctraDSN(DSN)   # some builds take (filename) on the loaded board
     print("DSN export (1-arg):", os.path.basename(DSN))
+
+# ---------------------------------------------------------------- routing rules (DSN)
+# KiCad exports one 0.2 mm class with all four layers as signal layers. Two fixes the
+# autorouter must be told about:
+#   * POWER class, 0.4 mm: battery/USB/system rails, the buck-boost switch nodes and the
+#     class-D outputs (0.4 still escapes the 0.5 mm-pitch VSON pads at 0.1 clearance).
+#   * signals stay on F.Cu/B.Cu: FreeRouting used to run ~130 segments through the In1
+#     GND / In2 +3V3 planes, slicing them into islands (hence the old heal_plane.py).
+reg, amp = TAG["REG"], TAG["AMP"]
+POWER = {"VBUS", "VBAT", "VSYS", "SPK_P", "SPK_N"}
+POWER |= {nm for nm, nodes in nets.items() for ref, pin in nodes
+          if (ref == reg and pin in ("6","7","8","9")) or (ref == amp and pin in ("5","8"))}
+d = open(DSN).read()
+m = re.search(r'\(class kicad_default (.*?)\n\s*\(circuit\s*\n\s*\(use_via ("[^"]+")\)\s*\n\s*\)\s*\n\s*\(rule.*?\n\s*\)\n\s*\)\n', d, re.S)
+allnets = m.group(1).split(); via = m.group(2)
+PLANES = {"GND", "+3V3"}                      # unrestricted: their pads via down to the planes
+def cls(name, members, width, outer_only=True):
+    lay = "        (use_layer F.Cu B.Cu)\n" if outer_only else ""
+    return (f'    (class {name} {" ".join(members)}\n      (circuit\n        (use_via {via})\n'
+            f'{lay}      )\n      (rule\n        (width {width})\n'
+            f'        (clearance 150)\n      )\n    )\n')
+d = d[:m.start()] + cls("kicad_default", [x for x in allnets if x not in POWER | PLANES], 200) \
+                  + cls("power", [x for x in allnets if x in POWER], 400) \
+                  + cls("planes", [x for x in allnets if x in PLANES], 250, outer_only=False) + d[m.end():]
+open(DSN, "w").write(d)
+print(f"DSN: power class (0.4 mm) = {sorted(POWER)}; signals restricted to F.Cu/B.Cu")

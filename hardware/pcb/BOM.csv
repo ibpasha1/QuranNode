@@ -37,7 +37,7 @@ J5,1,Battery JST-PH 2P,THT,B2B-PH-K-S,C157925,Hand,-,Power,"mates LP603449 PHR-0
 J6,1,3.5mm TRS jack,SMD,PJ-31760,C143992,Hand,-,Headphone,"stereo line-out"
 SW1,1,Tactile (RESET/EN),SMD,TS-1187A,C318884,Hand,-,MCU,"covered by lid; easy JLCPCB SMT if you prefer"
 SW2,1,Tactile (BOOT/IO0),SMD,TS-1187A,C318884,Hand,-,MCU,"covered by lid"
-SW4,1,5-way nav + center,THT,SKQUCAA010,VERIFY,Hand,-,Nav,"9.9mm square body; 5 GPIOs + common GND"
+SW4,1,5-way nav + center,SMD 7.5x7.5,SKRHABE010,C139794,JLC,-,Nav,"Alps; SW1 on the board; 5 GPIOs + common GND; A/B/C/D direction mapping set in firmware"
 D1,1,LED green 0603,0603,-,C72043,JLCPCB SMT,Basic,Power,"status (optional)"
 D2,1,LED red 0603,0603,-,C2286,JLCPCB SMT,Basic,Charger,"CHRG (optional)"
 D3,1,LED green 0603,0603,-,C72043,JLCPCB SMT,Basic,Charger,"STDBY (optional)"

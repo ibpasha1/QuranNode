@@ -1,4 +1,4 @@
-# QuranNode mainboard — FAB + ASSEMBLY (respun 2026-09-24)
+# QuranNode mainboard — FAB + ASSEMBLY (respin v3, 2026-11-27)
 
 Board is **routed and clean: 0 unconnected, 0 electrical DRC** (remaining 12 DRC are
 silk-over-copper/edge — cosmetic, JLCPCB auto-clips). Regenerate everything from the
@@ -7,13 +7,43 @@ scripts in `../` (see `../HANDOFF.md` §2 for the pipeline).
 | File | Upload to JLCPCB as |
 |------|---------------------|
 | `qurannode_gerbers.zip` | Gerber (4-layer, 1.6 mm, **ENIG**) — bare-board fab |
-| `qurannode-cpl.csv` | CPL / pick-and-place — **77 SMT parts, all Top** |
-| `qurannode-bom-jlc.csv` | BOM — **32 lines, every part a verified in-stock LCSC #** |
+| `qurannode-cpl.csv` | CPL / pick-and-place — **81 SMT parts, all Top** |
+| `qurannode-bom-jlc.csv` | BOM — **32 lines** (v3 adds one new part number: the Alps nav switch C139794) |
 
-CPL frame matches the gerbers (X = board X, Y = −board Y). Still eyeball pin-1 on
-polarised parts in JLCPCB's preview before confirming.
+CPL frame matches the gerbers (X = board X, Y = −board Y). Rotation and origin of every
+part are solved by `../jlc_orient.py`, which fits JLCPCB's own library footprint onto our
+pads (ICs come out −90°, SOT-23 180°, connectors/module get JLCPCB's origin); all 81 lands
+fit within 0.45 mm. In JLCPCB's preview still confirm: **D1/D2 (BAT54) cathode bar** — the
+library symbol does not label its pins, so their polarity is the one thing not derived —
+and the pin-1 dots on U2–U6.
 
-## This respin fixed real bugs (all datasheet-verified)
+Stock checked live against JLCPCB's assembly library on 2026-11-27: all 32 lines found
+and in stock (lowest: PCM5102A 6.1k, SKRHABE010 6.5k, MWSA0402S 6.9k, ICS-43434 9.8k,
+560 k 10k). J2 (C114218) **is** in the assembly library (11.4k).
+
+## Respin v3 (2026-11-27) — design-review fixes
+v2 was DRC-clean but electrically unsound: the placer put each passive at the centroid
+of its nets, not at its IC. v3 re-places and re-routes the whole board.
+
+| Area | v2 problem | v3 fix |
+|------|-----------|--------|
+| Placement | TPS63020 inductor 60 mm from the IC, FB trace 97 mm beside a switch node; no decoupling at U1/U2/U4 | every passive placed at the IC pad it serves (`placement_hints.json`, written by `gen_netlist.py`) |
+| Planes | ~130 signal segments routed through In1 GND / In2 +3V3 | signals restricted to F.Cu/B.Cu; planes are solid (old plane-island healing no longer needed) |
+| Power tracks | everything 0.2 mm | VBUS/VBAT/VSYS, switch nodes, class-D outputs 0.4 mm |
+| Speaker amp | at the DAC, 138 mm class-D runs, ferrites at the speaker end | U3 + ferrites at J4; long run is the DAC line-level pair |
+| Soft-latch | VBAT leaked through D_BTN into GPIO21 of the unpowered ESP32 → could not switch off | second BAT54 (button → GPIO21, net `NAV_SNS`) |
+| USB power | latch dropped on every reset / in ROM download mode | Q_VBUS (2N7002) holds the latch whenever VBUS is present |
+| Backlight | low-side FET on the module's LED logic pin | GPIO15 → 100 R → LED (the prototype wiring); Q1 removed |
+| Headphones | 100 R + 2.2 µF = 550 Hz high-pass into 32 Ω | DC-block caps removed (PCM5102A is ground-centred) |
+| Charge current | 1 A (1k2) | 600 mA (2 × 1k in series) |
+| Nav switch | invented 6-pad land, unknown part, guessed pin order, hand-soldered | **Alps SKRHABE010 (C139794)**, land + pin functions from JLCPCB's library part, machine-placed. A/B/C/D → up/down/left/right is provisional: remap in `pin_config.h` at bring-up. Lid opening/knob need rework for the 7.5 mm body |
+
+Not changed, still open: antenna sits mid-board under the LCD (consider WROOM-1U +
+U.FL — same pads, needs its own LCSC #); GPIO46 HP_DET is high with headphones in, which
+blocks the *manual* BOOT-button download mode; J4 height under the LCD needs a
+physical check (LCD header pin-1 side and battery JST polarity were confirmed by hand).
+
+## v2 respin fixed these pinout bugs (all datasheet-verified)
 | Ref | Was | Fix |
 |-----|-----|-----|
 | U2 PCM5102A | pinout entered **reversed** (19/20 pins wrong) | corrected to SLAS859C; LCSC C107671 |
@@ -34,7 +64,7 @@ if it's LCSC-stock-only, toggle J2 back to hand-solder.
 
 ## Hand-populate (excluded from the SMT CPL/BOM — buy + solder separately)
 `J3` LCD header · `J4/J5` JST-PH — **through-hole, cannot be reflowed**.
-`SW1` 5-way nav (custom land) · `SW2/SW3` RST/BOOT (E-Switch **TL3342** 6 mm land —
+`SW2/SW3` RST/BOOT (E-Switch **TL3342** 6 mm land —
 hand-fit a TL3342-compatible; the in-stock TS-1187A is 5.1 mm and does not fit).
 
 ## Off-board (device cost, not the PCBA quote)

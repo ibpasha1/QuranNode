@@ -4,9 +4,8 @@
 Coordinate transform verified against the shipped gerbers:
     gerber/CPL X =  board_X
     gerber/CPL Y = -board_Y     (KiCad plots page origin, Y-up)
-Rotation is emitted as the KiCad footprint orientation (CCW+). JLCPCB's part
-library 0deg orientation can differ per package, so polarised / multi-pin parts
-MUST be eyeballed in JLCPCB's alignment preview (pin-1 dot) and corrected there.
+Rotation + origin are corrected to JLCPCB's library footprints by jlc_orient.py
+(see there); still glance at the pin-1 dots in JLCPCB's placement preview.
 """
 import re, csv, sys
 
@@ -57,6 +56,7 @@ MAP = {
     ('USBLC6-2SC6',None):('C7519','SOT-23-6',''),
     ('DW01A',None):  ('C351410','SOT-23-6',''),
     ('FS8205A',None):('C908265','SOT-23-6',''),    # was C32254 (0 stock) -> C908265 in stock
+    ('SKRHABE010',None):('C139794','SW_Alps_SKRHABE010',''),  # Alps 5-way nav, JLC lib land
     ('RST',None):      ('C318884','SW_TL3342','V'), # TS-1187A 5.1x5.1; verify vs TL3342 land
     ('BOOT',None):     ('C318884','SW_TL3342','V'),
     # SMD connectors -- machine-placed; codes are exact footprint matches (verified 2026-09-24)
@@ -68,12 +68,11 @@ MAP = {
 
 # Hand-populated, EXCLUDED from the JLC assembly BOM/CPL:
 #  - J3 LCD header, J4/J5 JST: THROUGH-HOLE, cannot be reflowed.
-#  - SW1 nav: custom land, no in-stock SMT part.
 #  - SW2/SW3 RST/BOOT: lid-covered recovery buttons on an E-Switch TL3342 6mm land
 #    (the in-stock TS-1187A is 5.1mm and does not fit); hand-populate a TL3342-compatible.
 # The SMD connectors (J1 USB-C, J2 uSD, J6 jack) + the module (U1) ARE machine-placed
 # with exact-footprint-match in-stock parts (verified 2026-09-24) -- see MAP.
-EXCLUDE = {'J3','J4','J5','SW1','SW2','SW3'}
+EXCLUDE = {'J3','J4','J5','SW2','SW3'}
 THT  = set()  # filled from parse (attr through_hole)
 
 def blocks(s, tag):
@@ -138,11 +137,22 @@ def refnum(r):
 parts.sort(key=lambda p:refnum(p[0]))
 
 # ---- CPL ---------------------------------------------------------------------
+# Rotation + origin come from fab/jlc_orient.json (jlc_orient.py: JLCPCB's own library
+# footprint fitted onto our pads). An entry is used only while the part still sits where
+# it was solved; otherwise fall back to the raw KiCad values and say so.
+import json, os
+ORIENT = json.load(open('fab/jlc_orient.json')) if os.path.exists('fab/jlc_orient.json') else {}
+raw=[]
 with open('fab/qurannode-cpl.csv','w',newline='') as f:
     w=csv.writer(f); w.writerow(['Designator','Mid X','Mid Y','Layer','Rotation'])
     for ref,val,lib,at in parts:
-        w.writerow([ref, f'{at[0]:.4f}', f'{-at[1]:.4f}', 'Top', f'{at[2]:.0f}'])
+        o=ORIENT.get(ref)
+        if o and abs(o['kx']-at[0])<0.01 and abs(o['ky']+at[1])<0.01 and (o['krot']-at[2])%360==0:
+            w.writerow([ref, f"{o['x']:.4f}", f"{o['y']:.4f}", 'Top', f"{o['rot']:.0f}"])
+        else:
+            raw.append(ref); w.writerow([ref, f'{at[0]:.4f}', f'{-at[1]:.4f}', 'Top', f'{at[2]:.0f}'])
 print(f'CPL : fab/qurannode-cpl.csv  ({len(parts)} SMT placements, all Top; {len(excluded)} hand parts excluded)')
+if raw: print(f'  !! {len(raw)} parts use RAW KiCad rotation/origin (run jlc_orient.py, then this again): {",".join(raw[:12])}{"..." if len(raw)>12 else ""}')
 
 # ---- BOM (one line per LCSC part; JLCPCB import format) ----------------------
 # Group by LCSC # so parts with the same C# but different value strings (e.g. the

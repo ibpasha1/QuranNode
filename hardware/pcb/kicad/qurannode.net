@@ -2,7 +2,7 @@
   (version "D")
   (design
     (source "gen_netlist.py")
-    (date "09/24/2026 06:26 PM")
+    (date "11/27/2026 11:44 AM")
     (tool "SKiDL (2.3.0)")
     (sheet
       (number 1)
@@ -57,7 +57,7 @@
         (field
           (name "SKiDL Tag") "Cvbus")
         (field
-          (name "SKiDL Line") "gen_netlist.py:156"))
+          (name "SKiDL Line") "gen_netlist.py:170"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -81,7 +81,7 @@
         (field
           (name "SKiDL Tag") "Cen")
         (field
-          (name "SKiDL Line") "gen_netlist.py:202"))
+          (name "SKiDL Line") "gen_netlist.py:237"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -105,7 +105,7 @@
         (field
           (name "SKiDL Tag") "Cbsns")
         (field
-          (name "SKiDL Line") "gen_netlist.py:226"))
+          (name "SKiDL Line") "gen_netlist.py:262"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -116,150 +116,6 @@
       (tstamps "8de2e3cd-89fb-5c11-bd03-6e30e3df85ad"))
     (comp
       (ref "C12")
-      (value "100n")
-      (description "")
-      (footprint "Capacitor_SMD:C_0402_1005Metric")
-      (fields
-        (field
-          (name "Description"))
-        (field
-          (name "Footprint") "Capacitor_SMD:C_0402_1005Metric")
-        (field
-          (name "Datasheet"))
-        (field
-          (name "SKiDL Tag") "Cdac1")
-        (field
-          (name "SKiDL Line") "gen_netlist.py:232"))
-      (libsource
-        (lib "NO_LIB")
-        (part "C"))
-      (sheetpath
-        (names "/")
-        (tstamps "/"))
-      (component_classes)
-      (tstamps "7897d572-7f74-5e00-98b3-5266d1dc4884"))
-    (comp
-      (ref "C13")
-      (value "100n")
-      (description "")
-      (footprint "Capacitor_SMD:C_0402_1005Metric")
-      (fields
-        (field
-          (name "Description"))
-        (field
-          (name "Footprint") "Capacitor_SMD:C_0402_1005Metric")
-        (field
-          (name "Datasheet"))
-        (field
-          (name "SKiDL Tag") "Cdac2")
-        (field
-          (name "SKiDL Line") "gen_netlist.py:232"))
-      (libsource
-        (lib "NO_LIB")
-        (part "C"))
-      (sheetpath
-        (names "/")
-        (tstamps "/"))
-      (component_classes)
-      (tstamps "8f233a60-44da-525c-8373-1dd10298785c"))
-    (comp
-      (ref "C14")
-      (value "100n")
-      (description "")
-      (footprint "Capacitor_SMD:C_0402_1005Metric")
-      (fields
-        (field
-          (name "Description"))
-        (field
-          (name "Footprint") "Capacitor_SMD:C_0402_1005Metric")
-        (field
-          (name "Datasheet"))
-        (field
-          (name "SKiDL Tag") "Cdac3")
-        (field
-          (name "SKiDL Line") "gen_netlist.py:232"))
-      (libsource
-        (lib "NO_LIB")
-        (part "C"))
-      (sheetpath
-        (names "/")
-        (tstamps "/"))
-      (component_classes)
-      (tstamps "4aac9240-d678-5cea-95e0-a1400b794ff0"))
-    (comp
-      (ref "C15")
-      (value "10u")
-      (description "")
-      (footprint "Capacitor_SMD:C_0805_2012Metric")
-      (fields
-        (field
-          (name "Description"))
-        (field
-          (name "Footprint") "Capacitor_SMD:C_0805_2012Metric")
-        (field
-          (name "Datasheet"))
-        (field
-          (name "SKiDL Tag") "Cdacbulk")
-        (field
-          (name "SKiDL Line") "gen_netlist.py:233"))
-      (libsource
-        (lib "NO_LIB")
-        (part "C"))
-      (sheetpath
-        (names "/")
-        (tstamps "/"))
-      (component_classes)
-      (tstamps "b6d24def-f7ab-58de-b635-773d3aa761c3"))
-    (comp
-      (ref "C16")
-      (value "1u")
-      (description "")
-      (footprint "Capacitor_SMD:C_0402_1005Metric")
-      (fields
-        (field
-          (name "Description"))
-        (field
-          (name "Footprint") "Capacitor_SMD:C_0402_1005Metric")
-        (field
-          (name "Datasheet"))
-        (field
-          (name "SKiDL Tag") "Cldoo")
-        (field
-          (name "SKiDL Line") "gen_netlist.py:234"))
-      (libsource
-        (lib "NO_LIB")
-        (part "C"))
-      (sheetpath
-        (names "/")
-        (tstamps "/"))
-      (component_classes)
-      (tstamps "bf94a53b-cb33-55c4-9cd2-1adb9b6fceba"))
-    (comp
-      (ref "C17")
-      (value "2u2")
-      (description "")
-      (footprint "Capacitor_SMD:C_0603_1608Metric")
-      (fields
-        (field
-          (name "Description"))
-        (field
-          (name "Footprint") "Capacitor_SMD:C_0603_1608Metric")
-        (field
-          (name "Datasheet"))
-        (field
-          (name "SKiDL Tag") "Cvneg")
-        (field
-          (name "SKiDL Line") "gen_netlist.py:235"))
-      (libsource
-        (lib "NO_LIB")
-        (part "C"))
-      (sheetpath
-        (names "/")
-        (tstamps "/"))
-      (component_classes)
-      (tstamps "3d8dbb93-62ba-5d13-9564-396438f00108"))
-    (comp
-      (ref "C18")
       (value "2u2")
       (description "")
       (footprint "Capacitor_SMD:C_0603_1608Metric")
@@ -273,7 +129,7 @@
         (field
           (name "SKiDL Tag") "Ccap")
         (field
-          (name "SKiDL Line") "gen_netlist.py:236"))
+          (name "SKiDL Line") "gen_netlist.py:268"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -283,7 +139,7 @@
       (component_classes)
       (tstamps "58cdac29-c2bb-58eb-9a5b-b29bdb445bf2"))
     (comp
-      (ref "C19")
+      (ref "C13")
       (value "2u2")
       (description "")
       (footprint "Capacitor_SMD:C_0603_1608Metric")
@@ -295,9 +151,9 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "CdbL")
+          (name "SKiDL Tag") "Cvneg")
         (field
-          (name "SKiDL Line") "gen_netlist.py:243"))
+          (name "SKiDL Line") "gen_netlist.py:269"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -305,7 +161,151 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "1c7d4388-5df4-59c8-ba4f-d55fae92e58f"))
+      (tstamps "3d8dbb93-62ba-5d13-9564-396438f00108"))
+    (comp
+      (ref "C14")
+      (value "100n")
+      (description "")
+      (footprint "Capacitor_SMD:C_0402_1005Metric")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Capacitor_SMD:C_0402_1005Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "Cdac1")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:271"))
+      (libsource
+        (lib "NO_LIB")
+        (part "C"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "7897d572-7f74-5e00-98b3-5266d1dc4884"))
+    (comp
+      (ref "C15")
+      (value "100n")
+      (description "")
+      (footprint "Capacitor_SMD:C_0402_1005Metric")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Capacitor_SMD:C_0402_1005Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "Cdac2")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:271"))
+      (libsource
+        (lib "NO_LIB")
+        (part "C"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "8f233a60-44da-525c-8373-1dd10298785c"))
+    (comp
+      (ref "C16")
+      (value "100n")
+      (description "")
+      (footprint "Capacitor_SMD:C_0402_1005Metric")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Capacitor_SMD:C_0402_1005Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "Cdac3")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:271"))
+      (libsource
+        (lib "NO_LIB")
+        (part "C"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "4aac9240-d678-5cea-95e0-a1400b794ff0"))
+    (comp
+      (ref "C17")
+      (value "1u")
+      (description "")
+      (footprint "Capacitor_SMD:C_0402_1005Metric")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Capacitor_SMD:C_0402_1005Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "Cldoo")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:272"))
+      (libsource
+        (lib "NO_LIB")
+        (part "C"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "bf94a53b-cb33-55c4-9cd2-1adb9b6fceba"))
+    (comp
+      (ref "C18")
+      (value "10u")
+      (description "")
+      (footprint "Capacitor_SMD:C_0805_2012Metric")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Capacitor_SMD:C_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "Cdacbulk")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:273"))
+      (libsource
+        (lib "NO_LIB")
+        (part "C"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "b6d24def-f7ab-58de-b635-773d3aa761c3"))
+    (comp
+      (ref "C19")
+      (value "470n")
+      (description "")
+      (footprint "Capacitor_SMD:C_0402_1005Metric")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Capacitor_SMD:C_0402_1005Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "Campin")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:297"))
+      (libsource
+        (lib "NO_LIB")
+        (part "C"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "52879f40-578d-57b0-8e17-651f84e175a1"))
     (comp
       (ref "C2")
       (value "10u")
@@ -321,7 +321,7 @@
         (field
           (name "SKiDL Tag") "Cchgin")
         (field
-          (name "SKiDL Line") "gen_netlist.py:160"))
+          (name "SKiDL Line") "gen_netlist.py:174"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -332,54 +332,6 @@
       (tstamps "ba0d4a10-d52d-5e9d-b36b-c45fc51e5046"))
     (comp
       (ref "C20")
-      (value "2u2")
-      (description "")
-      (footprint "Capacitor_SMD:C_0603_1608Metric")
-      (fields
-        (field
-          (name "Description"))
-        (field
-          (name "Footprint") "Capacitor_SMD:C_0603_1608Metric")
-        (field
-          (name "Datasheet"))
-        (field
-          (name "SKiDL Tag") "CdbR")
-        (field
-          (name "SKiDL Line") "gen_netlist.py:243"))
-      (libsource
-        (lib "NO_LIB")
-        (part "C"))
-      (sheetpath
-        (names "/")
-        (tstamps "/"))
-      (component_classes)
-      (tstamps "df7f29cd-a6dc-5f84-9510-835c0deeebf2"))
-    (comp
-      (ref "C21")
-      (value "470n")
-      (description "")
-      (footprint "Capacitor_SMD:C_0402_1005Metric")
-      (fields
-        (field
-          (name "Description"))
-        (field
-          (name "Footprint") "Capacitor_SMD:C_0402_1005Metric")
-        (field
-          (name "Datasheet"))
-        (field
-          (name "SKiDL Tag") "Campin")
-        (field
-          (name "SKiDL Line") "gen_netlist.py:256"))
-      (libsource
-        (lib "NO_LIB")
-        (part "C"))
-      (sheetpath
-        (names "/")
-        (tstamps "/"))
-      (component_classes)
-      (tstamps "52879f40-578d-57b0-8e17-651f84e175a1"))
-    (comp
-      (ref "C22")
       (value "470n")
       (description "")
       (footprint "Capacitor_SMD:C_0402_1005Metric")
@@ -393,7 +345,7 @@
         (field
           (name "SKiDL Tag") "Campinn")
         (field
-          (name "SKiDL Line") "gen_netlist.py:256"))
+          (name "SKiDL Line") "gen_netlist.py:297"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -403,7 +355,7 @@
       (component_classes)
       (tstamps "cea83710-daf9-5c3a-b9f9-639c5321881b"))
     (comp
-      (ref "C23")
+      (ref "C21")
       (value "10u")
       (description "")
       (footprint "Capacitor_SMD:C_0805_2012Metric")
@@ -417,7 +369,7 @@
         (field
           (name "SKiDL Tag") "Campvdd")
         (field
-          (name "SKiDL Line") "gen_netlist.py:261"))
+          (name "SKiDL Line") "gen_netlist.py:302"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -427,7 +379,7 @@
       (component_classes)
       (tstamps "33cddebd-9ac0-5911-84de-a17cde937b84"))
     (comp
-      (ref "C24")
+      (ref "C22")
       (value "100n")
       (description "")
       (footprint "Capacitor_SMD:C_0402_1005Metric")
@@ -441,7 +393,7 @@
         (field
           (name "SKiDL Tag") "Campd")
         (field
-          (name "SKiDL Line") "gen_netlist.py:262"))
+          (name "SKiDL Line") "gen_netlist.py:303"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -451,7 +403,7 @@
       (component_classes)
       (tstamps "feac6d3b-8202-5b22-a5fe-198dd3f4ab20"))
     (comp
-      (ref "C25")
+      (ref "C23")
       (value "100n")
       (description "")
       (footprint "Capacitor_SMD:C_0402_1005Metric")
@@ -465,7 +417,7 @@
         (field
           (name "SKiDL Tag") "Cmic")
         (field
-          (name "SKiDL Line") "gen_netlist.py:272"))
+          (name "SKiDL Line") "gen_netlist.py:315"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -475,7 +427,7 @@
       (component_classes)
       (tstamps "39d5323c-2387-5143-bb8f-beda39e48488"))
     (comp
-      (ref "C26")
+      (ref "C24")
       (value "10u")
       (description "")
       (footprint "Capacitor_SMD:C_0805_2012Metric")
@@ -489,7 +441,7 @@
         (field
           (name "SKiDL Tag") "Cdisp")
         (field
-          (name "SKiDL Line") "gen_netlist.py:287"))
+          (name "SKiDL Line") "gen_netlist.py:332"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -499,31 +451,7 @@
       (component_classes)
       (tstamps "f7df0b71-b4f4-5b30-bba3-dfcd7eaf20b5"))
     (comp
-      (ref "C27")
-      (value "10u")
-      (description "")
-      (footprint "Capacitor_SMD:C_0805_2012Metric")
-      (fields
-        (field
-          (name "Description"))
-        (field
-          (name "Footprint") "Capacitor_SMD:C_0805_2012Metric")
-        (field
-          (name "Datasheet"))
-        (field
-          (name "SKiDL Tag") "Csd")
-        (field
-          (name "SKiDL Line") "gen_netlist.py:294"))
-      (libsource
-        (lib "NO_LIB")
-        (part "C"))
-      (sheetpath
-        (names "/")
-        (tstamps "/"))
-      (component_classes)
-      (tstamps "30b44cfe-70a5-5619-a5ac-629a7911d2fc"))
-    (comp
-      (ref "C28")
+      (ref "C25")
       (value "100n")
       (description "")
       (footprint "Capacitor_SMD:C_0402_1005Metric")
@@ -537,7 +465,7 @@
         (field
           (name "SKiDL Tag") "Csdd")
         (field
-          (name "SKiDL Line") "gen_netlist.py:295"))
+          (name "SKiDL Line") "gen_netlist.py:337"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -546,6 +474,30 @@
         (tstamps "/"))
       (component_classes)
       (tstamps "baa7e2ed-7db0-516d-a1c7-c84f5c3b8fa8"))
+    (comp
+      (ref "C26")
+      (value "10u")
+      (description "")
+      (footprint "Capacitor_SMD:C_0805_2012Metric")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Capacitor_SMD:C_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "Csd")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:338"))
+      (libsource
+        (lib "NO_LIB")
+        (part "C"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "30b44cfe-70a5-5619-a5ac-629a7911d2fc"))
     (comp
       (ref "C3")
       (value "10u")
@@ -561,7 +513,7 @@
         (field
           (name "SKiDL Tag") "Cchgbat")
         (field
-          (name "SKiDL Line") "gen_netlist.py:161"))
+          (name "SKiDL Line") "gen_netlist.py:175"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -585,7 +537,7 @@
         (field
           (name "SKiDL Tag") "Cvin1")
         (field
-          (name "SKiDL Line") "gen_netlist.py:191"))
+          (name "SKiDL Line") "gen_netlist.py:222"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -609,7 +561,7 @@
         (field
           (name "SKiDL Tag") "Cvin2")
         (field
-          (name "SKiDL Line") "gen_netlist.py:192"))
+          (name "SKiDL Line") "gen_netlist.py:223"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -633,7 +585,7 @@
         (field
           (name "SKiDL Tag") "Cvo1")
         (field
-          (name "SKiDL Line") "gen_netlist.py:193"))
+          (name "SKiDL Line") "gen_netlist.py:224"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -657,7 +609,7 @@
         (field
           (name "SKiDL Tag") "Cvo2")
         (field
-          (name "SKiDL Line") "gen_netlist.py:194"))
+          (name "SKiDL Line") "gen_netlist.py:225"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -681,7 +633,7 @@
         (field
           (name "SKiDL Tag") "Cesp")
         (field
-          (name "SKiDL Line") "gen_netlist.py:199"))
+          (name "SKiDL Line") "gen_netlist.py:234"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -705,7 +657,7 @@
         (field
           (name "SKiDL Tag") "Cespd")
         (field
-          (name "SKiDL Line") "gen_netlist.py:200"))
+          (name "SKiDL Line") "gen_netlist.py:235"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -729,7 +681,7 @@
         (field
           (name "SKiDL Tag") "DBTN")
         (field
-          (name "SKiDL Line") "gen_netlist.py:54"))
+          (name "SKiDL Line") "gen_netlist.py:62"))
       (libsource
         (lib "NO_LIB")
         (part "BAT54"))
@@ -740,6 +692,30 @@
       (tstamps "6afb0cc9-6ecf-54df-8dbb-a3b72d48c7a9"))
     (comp
       (ref "D2")
+      (value "BAT54")
+      (description "")
+      (footprint "Diode_SMD:D_SOD-323")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Diode_SMD:D_SOD-323")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "DSNS")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:62"))
+      (libsource
+        (lib "NO_LIB")
+        (part "BAT54"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "cbde14d4-2ae3-5b1a-9e6c-422cac5807f2"))
+    (comp
+      (ref "D3")
       (value "red")
       (description "")
       (footprint "LED_SMD:LED_0603_1608Metric")
@@ -753,7 +729,7 @@
         (field
           (name "SKiDL Tag") "Dchrg")
         (field
-          (name "SKiDL Line") "gen_netlist.py:166"))
+          (name "SKiDL Line") "gen_netlist.py:185"))
       (libsource
         (lib "NO_LIB")
         (part "LED"))
@@ -763,7 +739,7 @@
       (component_classes)
       (tstamps "d2d72780-4a57-57da-be69-e1d967832819"))
     (comp
-      (ref "D3")
+      (ref "D4")
       (value "grn")
       (description "")
       (footprint "LED_SMD:LED_0603_1608Metric")
@@ -777,7 +753,7 @@
         (field
           (name "SKiDL Tag") "Dstby")
         (field
-          (name "SKiDL Line") "gen_netlist.py:167"))
+          (name "SKiDL Line") "gen_netlist.py:186"))
       (libsource
         (lib "NO_LIB")
         (part "LED"))
@@ -801,7 +777,7 @@
         (field
           (name "SKiDL Tag") "Fbp")
         (field
-          (name "SKiDL Line") "gen_netlist.py:265"))
+          (name "SKiDL Line") "gen_netlist.py:308"))
       (libsource
         (lib "NO_LIB")
         (part "FB"))
@@ -825,7 +801,7 @@
         (field
           (name "SKiDL Tag") "Fbn")
         (field
-          (name "SKiDL Line") "gen_netlist.py:265"))
+          (name "SKiDL Line") "gen_netlist.py:308"))
       (libsource
         (lib "NO_LIB")
         (part "FB"))
@@ -849,7 +825,7 @@
         (field
           (name "SKiDL Tag") "USBC")
         (field
-          (name "SKiDL Line") "gen_netlist.py:54"))
+          (name "SKiDL Line") "gen_netlist.py:62"))
       (libsource
         (lib "NO_LIB")
         (part "USB-C-16P"))
@@ -873,7 +849,7 @@
         (field
           (name "SKiDL Tag") "SD")
         (field
-          (name "SKiDL Line") "gen_netlist.py:54"))
+          (name "SKiDL Line") "gen_netlist.py:62"))
       (libsource
         (lib "NO_LIB")
         (part "microSD"))
@@ -897,7 +873,7 @@
         (field
           (name "SKiDL Tag") "DISP")
         (field
-          (name "SKiDL Line") "gen_netlist.py:54"))
+          (name "SKiDL Line") "gen_netlist.py:62"))
       (libsource
         (lib "NO_LIB")
         (part "LCD_HDR_1x14"))
@@ -921,7 +897,7 @@
         (field
           (name "SKiDL Tag") "SPK")
         (field
-          (name "SKiDL Line") "gen_netlist.py:54"))
+          (name "SKiDL Line") "gen_netlist.py:62"))
       (libsource
         (lib "NO_LIB")
         (part "SPK_JST_PH2"))
@@ -945,7 +921,7 @@
         (field
           (name "SKiDL Tag") "BATT")
         (field
-          (name "SKiDL Line") "gen_netlist.py:54"))
+          (name "SKiDL Line") "gen_netlist.py:62"))
       (libsource
         (lib "NO_LIB")
         (part "BATT_JST_PH2"))
@@ -969,7 +945,7 @@
         (field
           (name "SKiDL Tag") "HP")
         (field
-          (name "SKiDL Line") "gen_netlist.py:54"))
+          (name "SKiDL Line") "gen_netlist.py:62"))
       (libsource
         (lib "NO_LIB")
         (part "TRS_3.5"))
@@ -993,7 +969,7 @@
         (field
           (name "SKiDL Tag") "L1")
         (field
-          (name "SKiDL Line") "gen_netlist.py:187"))
+          (name "SKiDL Line") "gen_netlist.py:218"))
       (libsource
         (lib "NO_LIB")
         (part "L"))
@@ -1017,7 +993,7 @@
         (field
           (name "SKiDL Tag") "MIC")
         (field
-          (name "SKiDL Line") "gen_netlist.py:54"))
+          (name "SKiDL Line") "gen_netlist.py:62"))
       (libsource
         (lib "NO_LIB")
         (part "ICS-43434"))
@@ -1028,30 +1004,6 @@
       (tstamps "a7cb4785-b661-5c71-8145-3289f956553d"))
     (comp
       (ref "Q1")
-      (value "2N7002")
-      (description "")
-      (footprint "Package_TO_SOT_SMD:SOT-23")
-      (fields
-        (field
-          (name "Description"))
-        (field
-          (name "Footprint") "Package_TO_SOT_SMD:SOT-23")
-        (field
-          (name "Datasheet"))
-        (field
-          (name "SKiDL Tag") "Q1")
-        (field
-          (name "SKiDL Line") "gen_netlist.py:54"))
-      (libsource
-        (lib "NO_LIB")
-        (part "2N7002"))
-      (sheetpath
-        (names "/")
-        (tstamps "/"))
-      (component_classes)
-      (tstamps "9699dfdd-a6d3-59e3-8793-7f24db869fba"))
-    (comp
-      (ref "Q2")
       (value "AO3401A_PFET")
       (description "")
       (footprint "Package_TO_SOT_SMD:SOT-23")
@@ -1065,7 +1017,7 @@
         (field
           (name "SKiDL Tag") "QPWR")
         (field
-          (name "SKiDL Line") "gen_netlist.py:54"))
+          (name "SKiDL Line") "gen_netlist.py:62"))
       (libsource
         (lib "NO_LIB")
         (part "AO3401A_PFET"))
@@ -1075,7 +1027,7 @@
       (component_classes)
       (tstamps "10ec473e-1b38-58c4-aeae-f32c71a8d486"))
     (comp
-      (ref "Q3")
+      (ref "Q2")
       (value "2N7002_NFET")
       (description "")
       (footprint "Package_TO_SOT_SMD:SOT-23")
@@ -1089,7 +1041,7 @@
         (field
           (name "SKiDL Tag") "QHOLD")
         (field
-          (name "SKiDL Line") "gen_netlist.py:54"))
+          (name "SKiDL Line") "gen_netlist.py:62"))
       (libsource
         (lib "NO_LIB")
         (part "2N7002_NFET"))
@@ -1098,6 +1050,30 @@
         (tstamps "/"))
       (component_classes)
       (tstamps "328748e2-fca5-524c-82bc-4eafff27d394"))
+    (comp
+      (ref "Q3")
+      (value "2N7002_NFET")
+      (description "")
+      (footprint "Package_TO_SOT_SMD:SOT-23")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Package_TO_SOT_SMD:SOT-23")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "QVBUS")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:62"))
+      (libsource
+        (lib "NO_LIB")
+        (part "2N7002_NFET"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "52a9fa6f-2dcd-531e-a633-34199317f44e"))
     (comp
       (ref "R1")
       (value "5k1")
@@ -1113,7 +1089,7 @@
         (field
           (name "SKiDL Tag") "Rcc1")
         (field
-          (name "SKiDL Line") "gen_netlist.py:149"))
+          (name "SKiDL Line") "gen_netlist.py:162"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1124,6 +1100,30 @@
       (tstamps "9fd26e23-4f8d-5676-a3c4-ea371a5b9861"))
     (comp
       (ref "R10")
+      (value "10k")
+      (description "")
+      (footprint "Resistor_SMD:R_0402_1005Metric")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "Rhold")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:203"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "77cd6fd9-1218-5743-9019-9ea159b6e7b5"))
+    (comp
+      (ref "R11")
       (value "100k")
       (description "")
       (footprint "Resistor_SMD:R_0402_1005Metric")
@@ -1137,7 +1137,7 @@
         (field
           (name "SKiDL Tag") "Rholdpd")
         (field
-          (name "SKiDL Line") "gen_netlist.py:181"))
+          (name "SKiDL Line") "gen_netlist.py:204"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1147,32 +1147,8 @@
       (component_classes)
       (tstamps "b1b586df-1d5a-5a6f-9cc4-c16907aa5e88"))
     (comp
-      (ref "R11")
-      (value "560k")
-      (description "")
-      (footprint "Resistor_SMD:R_0402_1005Metric")
-      (fields
-        (field
-          (name "Description"))
-        (field
-          (name "Footprint") "Resistor_SMD:R_0402_1005Metric")
-        (field
-          (name "Datasheet"))
-        (field
-          (name "SKiDL Tag") "Rfb1")
-        (field
-          (name "SKiDL Line") "gen_netlist.py:188"))
-      (libsource
-        (lib "NO_LIB")
-        (part "R"))
-      (sheetpath
-        (names "/")
-        (tstamps "/"))
-      (component_classes)
-      (tstamps "81186572-6efb-5022-8d0a-bc7e1cc34ee1"))
-    (comp
       (ref "R12")
-      (value "100k")
+      (value "10k")
       (description "")
       (footprint "Resistor_SMD:R_0402_1005Metric")
       (fields
@@ -1183,9 +1159,9 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Rfb2")
+          (name "SKiDL Tag") "Rvbuson1")
         (field
-          (name "SKiDL Line") "gen_netlist.py:188"))
+          (name "SKiDL Line") "gen_netlist.py:210"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1193,7 +1169,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "c644b4da-75be-5a5e-8fdc-be7006766054"))
+      (tstamps "536ca12b-3d1b-5437-9d5f-85cbe0dbaf0e"))
     (comp
       (ref "R13")
       (value "100k")
@@ -1207,9 +1183,9 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Rpg")
+          (name "SKiDL Tag") "Rvbuson2")
         (field
-          (name "SKiDL Line") "gen_netlist.py:190"))
+          (name "SKiDL Line") "gen_netlist.py:211"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1217,10 +1193,10 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "b84294e8-9a41-5dfd-acc4-9119eea69aaf"))
+      (tstamps "17321c53-13b3-5290-ba6e-6d2de80530d0"))
     (comp
       (ref "R14")
-      (value "10k")
+      (value "560k")
       (description "")
       (footprint "Resistor_SMD:R_0402_1005Metric")
       (fields
@@ -1231,9 +1207,9 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Ren")
+          (name "SKiDL Tag") "Rfb1")
         (field
-          (name "SKiDL Line") "gen_netlist.py:201"))
+          (name "SKiDL Line") "gen_netlist.py:219"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1241,10 +1217,10 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "2203c896-b8a0-50a3-8f8e-a77312bda49e"))
+      (tstamps "81186572-6efb-5022-8d0a-bc7e1cc34ee1"))
     (comp
       (ref "R15")
-      (value "10k")
+      (value "100k")
       (description "")
       (footprint "Resistor_SMD:R_0402_1005Metric")
       (fields
@@ -1255,9 +1231,9 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Rio0")
+          (name "SKiDL Tag") "Rfb2")
         (field
-          (name "SKiDL Line") "gen_netlist.py:204"))
+          (name "SKiDL Line") "gen_netlist.py:219"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1265,7 +1241,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "39016b4d-27bb-56e2-b09e-232588bb01be"))
+      (tstamps "c644b4da-75be-5a5e-8fdc-be7006766054"))
     (comp
       (ref "R16")
       (value "100k")
@@ -1279,9 +1255,9 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Rbsns1")
+          (name "SKiDL Tag") "Rpg")
         (field
-          (name "SKiDL Line") "gen_netlist.py:224"))
+          (name "SKiDL Line") "gen_netlist.py:221"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1289,10 +1265,10 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "0e29a610-c897-53d3-845f-1d3c86d84f4b"))
+      (tstamps "b84294e8-9a41-5dfd-acc4-9119eea69aaf"))
     (comp
       (ref "R17")
-      (value "100k")
+      (value "10k")
       (description "")
       (footprint "Resistor_SMD:R_0402_1005Metric")
       (fields
@@ -1303,9 +1279,9 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Rbsns2")
+          (name "SKiDL Tag") "Ren")
         (field
-          (name "SKiDL Line") "gen_netlist.py:225"))
+          (name "SKiDL Line") "gen_netlist.py:236"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1313,7 +1289,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "dcc42de7-b041-50bb-8a34-c41b10f7184e"))
+      (tstamps "2203c896-b8a0-50a3-8f8e-a77312bda49e"))
     (comp
       (ref "R18")
       (value "10k")
@@ -1327,9 +1303,9 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Rxsmt")
+          (name "SKiDL Tag") "Rio0")
         (field
-          (name "SKiDL Line") "gen_netlist.py:238"))
+          (name "SKiDL Line") "gen_netlist.py:240"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1337,10 +1313,10 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "7e8dbac0-07d5-57f1-9b87-b7a17736d7a0"))
+      (tstamps "39016b4d-27bb-56e2-b09e-232588bb01be"))
     (comp
       (ref "R19")
-      (value "100R")
+      (value "100k")
       (description "")
       (footprint "Resistor_SMD:R_0402_1005Metric")
       (fields
@@ -1351,9 +1327,9 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "RolL")
+          (name "SKiDL Tag") "Rbsns1")
         (field
-          (name "SKiDL Line") "gen_netlist.py:242"))
+          (name "SKiDL Line") "gen_netlist.py:260"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1361,7 +1337,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "ad9e332d-0afd-5ce8-b025-0c15f9559b5c"))
+      (tstamps "0e29a610-c897-53d3-845f-1d3c86d84f4b"))
     (comp
       (ref "R2")
       (value "5k1")
@@ -1377,7 +1353,7 @@
         (field
           (name "SKiDL Tag") "Rcc2")
         (field
-          (name "SKiDL Line") "gen_netlist.py:149"))
+          (name "SKiDL Line") "gen_netlist.py:162"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1388,6 +1364,78 @@
       (tstamps "90d5fbd8-0a85-5eb1-a84c-ea26eb56e1fa"))
     (comp
       (ref "R20")
+      (value "100k")
+      (description "")
+      (footprint "Resistor_SMD:R_0402_1005Metric")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "Rbsns2")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:261"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "dcc42de7-b041-50bb-8a34-c41b10f7184e"))
+    (comp
+      (ref "R21")
+      (value "10k")
+      (description "")
+      (footprint "Resistor_SMD:R_0402_1005Metric")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "Rxsmt")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:275"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "7e8dbac0-07d5-57f1-9b87-b7a17736d7a0"))
+    (comp
+      (ref "R22")
+      (value "100R")
+      (description "")
+      (footprint "Resistor_SMD:R_0402_1005Metric")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "RolL")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:281"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "ad9e332d-0afd-5ce8-b025-0c15f9559b5c"))
+    (comp
+      (ref "R23")
       (value "100R")
       (description "")
       (footprint "Resistor_SMD:R_0402_1005Metric")
@@ -1401,7 +1449,7 @@
         (field
           (name "SKiDL Tag") "RolR")
         (field
-          (name "SKiDL Line") "gen_netlist.py:242"))
+          (name "SKiDL Line") "gen_netlist.py:281"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1411,7 +1459,7 @@
       (component_classes)
       (tstamps "2a4b70de-97ec-518f-a8c6-cf2fdaf87196"))
     (comp
-      (ref "R21")
+      (ref "R24")
       (value "100k")
       (description "")
       (footprint "Resistor_SMD:R_0402_1005Metric")
@@ -1425,7 +1473,7 @@
         (field
           (name "SKiDL Tag") "Rhpdet")
         (field
-          (name "SKiDL Line") "gen_netlist.py:252"))
+          (name "SKiDL Line") "gen_netlist.py:291"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1435,7 +1483,7 @@
       (component_classes)
       (tstamps "e05ad672-e8ca-5c9e-8002-eeaabe2d06ff"))
     (comp
-      (ref "R22")
+      (ref "R25")
       (value "20k")
       (description "")
       (footprint "Resistor_SMD:R_0402_1005Metric")
@@ -1449,7 +1497,7 @@
         (field
           (name "SKiDL Tag") "Rhptip")
         (field
-          (name "SKiDL Line") "gen_netlist.py:253"))
+          (name "SKiDL Line") "gen_netlist.py:292"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1459,7 +1507,7 @@
       (component_classes)
       (tstamps "e68b8a0b-1a77-5497-9ab9-0739a1370c6e"))
     (comp
-      (ref "R23")
+      (ref "R26")
       (value "20k")
       (description "")
       (footprint "Resistor_SMD:R_0402_1005Metric")
@@ -1473,7 +1521,7 @@
         (field
           (name "SKiDL Tag") "RsumL")
         (field
-          (name "SKiDL Line") "gen_netlist.py:255"))
+          (name "SKiDL Line") "gen_netlist.py:296"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1483,7 +1531,7 @@
       (component_classes)
       (tstamps "a755cd66-eebf-5d7c-8a27-48342c079829"))
     (comp
-      (ref "R24")
+      (ref "R27")
       (value "20k")
       (description "")
       (footprint "Resistor_SMD:R_0402_1005Metric")
@@ -1497,7 +1545,7 @@
         (field
           (name "SKiDL Tag") "RsumR")
         (field
-          (name "SKiDL Line") "gen_netlist.py:255"))
+          (name "SKiDL Line") "gen_netlist.py:296"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1507,7 +1555,7 @@
       (component_classes)
       (tstamps "eb72b95b-8be5-56e0-8972-4fe22c4f53a4"))
     (comp
-      (ref "R25")
+      (ref "R28")
       (value "100k")
       (description "")
       (footprint "Resistor_SMD:R_0402_1005Metric")
@@ -1521,7 +1569,7 @@
         (field
           (name "SKiDL Tag") "Rampsd")
         (field
-          (name "SKiDL Line") "gen_netlist.py:263"))
+          (name "SKiDL Line") "gen_netlist.py:306"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1531,7 +1579,7 @@
       (component_classes)
       (tstamps "06d5cf3e-c479-5901-abed-f88615b1d393"))
     (comp
-      (ref "R26")
+      (ref "R29")
       (value "4k7")
       (description "")
       (footprint "Resistor_SMD:R_0402_1005Metric")
@@ -1545,7 +1593,7 @@
         (field
           (name "SKiDL Tag") "Rtsda")
         (field
-          (name "SKiDL Line") "gen_netlist.py:281"))
+          (name "SKiDL Line") "gen_netlist.py:324"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1555,7 +1603,31 @@
       (component_classes)
       (tstamps "e33683ac-0fa7-53ae-946f-69a006e8bbff"))
     (comp
-      (ref "R27")
+      (ref "R3")
+      (value "1k")
+      (description "")
+      (footprint "Resistor_SMD:R_0402_1005Metric")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "Rprog")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:178"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "4b320b66-9310-561d-8dd0-9903209e8893"))
+    (comp
+      (ref "R30")
       (value "4k7")
       (description "")
       (footprint "Resistor_SMD:R_0402_1005Metric")
@@ -1569,7 +1641,7 @@
         (field
           (name "SKiDL Tag") "Rtscl")
         (field
-          (name "SKiDL Line") "gen_netlist.py:282"))
+          (name "SKiDL Line") "gen_netlist.py:325"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1579,7 +1651,7 @@
       (component_classes)
       (tstamps "e81df0aa-c4a1-5386-8d80-ce71d85bc21e"))
     (comp
-      (ref "R28")
+      (ref "R31")
       (value "100R")
       (description "")
       (footprint "Resistor_SMD:R_0402_1005Metric")
@@ -1593,7 +1665,7 @@
         (field
           (name "SKiDL Tag") "Rbl")
         (field
-          (name "SKiDL Line") "gen_netlist.py:285"))
+          (name "SKiDL Line") "gen_netlist.py:330"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1602,102 +1674,6 @@
         (tstamps "/"))
       (component_classes)
       (tstamps "b7485385-f5ed-5f47-8d17-eb8845e8eb21"))
-    (comp
-      (ref "R29")
-      (value "10k")
-      (description "")
-      (footprint "Resistor_SMD:R_0402_1005Metric")
-      (fields
-        (field
-          (name "Description"))
-        (field
-          (name "Footprint") "Resistor_SMD:R_0402_1005Metric")
-        (field
-          (name "Datasheet"))
-        (field
-          (name "SKiDL Tag") "Rblpd")
-        (field
-          (name "SKiDL Line") "gen_netlist.py:286"))
-      (libsource
-        (lib "NO_LIB")
-        (part "R"))
-      (sheetpath
-        (names "/")
-        (tstamps "/"))
-      (component_classes)
-      (tstamps "a0bd1e09-d107-54e1-8d96-3b8eee67689f"))
-    (comp
-      (ref "R3")
-      (value "1k2")
-      (description "")
-      (footprint "Resistor_SMD:R_0402_1005Metric")
-      (fields
-        (field
-          (name "Description"))
-        (field
-          (name "Footprint") "Resistor_SMD:R_0402_1005Metric")
-        (field
-          (name "Datasheet"))
-        (field
-          (name "SKiDL Tag") "Rprog")
-        (field
-          (name "SKiDL Line") "gen_netlist.py:162"))
-      (libsource
-        (lib "NO_LIB")
-        (part "R"))
-      (sheetpath
-        (names "/")
-        (tstamps "/"))
-      (component_classes)
-      (tstamps "4b320b66-9310-561d-8dd0-9903209e8893"))
-    (comp
-      (ref "R30")
-      (value "10k")
-      (description "")
-      (footprint "Resistor_SMD:R_0402_1005Metric")
-      (fields
-        (field
-          (name "Description"))
-        (field
-          (name "Footprint") "Resistor_SMD:R_0402_1005Metric")
-        (field
-          (name "Datasheet"))
-        (field
-          (name "SKiDL Tag") "Rsdcs")
-        (field
-          (name "SKiDL Line") "gen_netlist.py:293"))
-      (libsource
-        (lib "NO_LIB")
-        (part "R"))
-      (sheetpath
-        (names "/")
-        (tstamps "/"))
-      (component_classes)
-      (tstamps "c4643dc2-e941-58e5-9a60-7030abdc2641"))
-    (comp
-      (ref "R31")
-      (value "10k")
-      (description "")
-      (footprint "Resistor_SMD:R_0402_1005Metric")
-      (fields
-        (field
-          (name "Description"))
-        (field
-          (name "Footprint") "Resistor_SMD:R_0402_1005Metric")
-        (field
-          (name "Datasheet"))
-        (field
-          (name "SKiDL Tag") "Rsdmosi")
-        (field
-          (name "SKiDL Line") "gen_netlist.py:293"))
-      (libsource
-        (lib "NO_LIB")
-        (part "R"))
-      (sheetpath
-        (names "/")
-        (tstamps "/"))
-      (component_classes)
-      (tstamps "46c5e6cf-71d6-57f8-a34b-fa1927fc5b3e"))
     (comp
       (ref "R32")
       (value "10k")
@@ -1711,9 +1687,9 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Rsdmiso")
+          (name "SKiDL Tag") "Rsdcs")
         (field
-          (name "SKiDL Line") "gen_netlist.py:293"))
+          (name "SKiDL Line") "gen_netlist.py:340"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1721,9 +1697,9 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "1938640b-65f3-5a3e-b9f9-39d75407460a"))
+      (tstamps "c4643dc2-e941-58e5-9a60-7030abdc2641"))
     (comp
-      (ref "R4")
+      (ref "R33")
       (value "10k")
       (description "")
       (footprint "Resistor_SMD:R_0402_1005Metric")
@@ -1735,9 +1711,9 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Rtemp1")
+          (name "SKiDL Tag") "Rsdmosi")
         (field
-          (name "SKiDL Line") "gen_netlist.py:163"))
+          (name "SKiDL Line") "gen_netlist.py:340"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1745,7 +1721,55 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "97c90aaf-1f2d-5c9f-936e-f05d00437444"))
+      (tstamps "46c5e6cf-71d6-57f8-a34b-fa1927fc5b3e"))
+    (comp
+      (ref "R34")
+      (value "10k")
+      (description "")
+      (footprint "Resistor_SMD:R_0402_1005Metric")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "Rsdmiso")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:340"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "1938640b-65f3-5a3e-b9f9-39d75407460a"))
+    (comp
+      (ref "R4")
+      (value "1k")
+      (description "")
+      (footprint "Resistor_SMD:R_0402_1005Metric")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "Rprog2")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:178"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "86bed8dc-a78b-59e9-b50a-d7f83bc34eba"))
     (comp
       (ref "R5")
       (value "10k")
@@ -1759,9 +1783,9 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Rtemp2")
+          (name "SKiDL Tag") "Rtemp1")
         (field
-          (name "SKiDL Line") "gen_netlist.py:163"))
+          (name "SKiDL Line") "gen_netlist.py:181"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1769,10 +1793,10 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "9e433666-fc91-5a43-ba50-f357bd9acd4b"))
+      (tstamps "97c90aaf-1f2d-5c9f-936e-f05d00437444"))
     (comp
       (ref "R6")
-      (value "1k")
+      (value "10k")
       (description "")
       (footprint "Resistor_SMD:R_0402_1005Metric")
       (fields
@@ -1783,9 +1807,9 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Rchrg")
+          (name "SKiDL Tag") "Rtemp2")
         (field
-          (name "SKiDL Line") "gen_netlist.py:166"))
+          (name "SKiDL Line") "gen_netlist.py:181"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1793,7 +1817,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "cdcca410-f5b8-5bee-8b2b-4f1923932a8e"))
+      (tstamps "9e433666-fc91-5a43-ba50-f357bd9acd4b"))
     (comp
       (ref "R7")
       (value "1k")
@@ -1807,9 +1831,33 @@
         (field
           (name "Datasheet"))
         (field
+          (name "SKiDL Tag") "Rchrg")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:185"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "cdcca410-f5b8-5bee-8b2b-4f1923932a8e"))
+    (comp
+      (ref "R8")
+      (value "1k")
+      (description "")
+      (footprint "Resistor_SMD:R_0402_1005Metric")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+        (field
+          (name "Datasheet"))
+        (field
           (name "SKiDL Tag") "Rstby")
         (field
-          (name "SKiDL Line") "gen_netlist.py:167"))
+          (name "SKiDL Line") "gen_netlist.py:186"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1819,7 +1867,7 @@
       (component_classes)
       (tstamps "435944e0-fa62-53bb-972e-0b6cdae930e6"))
     (comp
-      (ref "R8")
+      (ref "R9")
       (value "100k")
       (description "")
       (footprint "Resistor_SMD:R_0402_1005Metric")
@@ -1833,7 +1881,7 @@
         (field
           (name "SKiDL Tag") "Rglatch")
         (field
-          (name "SKiDL Line") "gen_netlist.py:174"))
+          (name "SKiDL Line") "gen_netlist.py:193"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1843,48 +1891,24 @@
       (component_classes)
       (tstamps "865dfb3b-70af-5b9c-af89-f80edda96dee"))
     (comp
-      (ref "R9")
-      (value "10k")
-      (description "")
-      (footprint "Resistor_SMD:R_0402_1005Metric")
-      (fields
-        (field
-          (name "Description"))
-        (field
-          (name "Footprint") "Resistor_SMD:R_0402_1005Metric")
-        (field
-          (name "Datasheet"))
-        (field
-          (name "SKiDL Tag") "Rhold")
-        (field
-          (name "SKiDL Line") "gen_netlist.py:180"))
-      (libsource
-        (lib "NO_LIB")
-        (part "R"))
-      (sheetpath
-        (names "/")
-        (tstamps "/"))
-      (component_classes)
-      (tstamps "77cd6fd9-1218-5743-9019-9ea159b6e7b5"))
-    (comp
       (ref "SW1")
-      (value "NAV_5WAY")
+      (value "SKRHABE010")
       (description "")
-      (footprint "qurannode:NAV_5WAY_SMD")
+      (footprint "qurannode:SW_Alps_SKRHABE010")
       (fields
         (field
           (name "Description"))
         (field
-          (name "Footprint") "qurannode:NAV_5WAY_SMD")
+          (name "Footprint") "qurannode:SW_Alps_SKRHABE010")
         (field
           (name "Datasheet"))
         (field
           (name "SKiDL Tag") "NAV")
         (field
-          (name "SKiDL Line") "gen_netlist.py:54"))
+          (name "SKiDL Line") "gen_netlist.py:62"))
       (libsource
         (lib "NO_LIB")
-        (part "NAV_5WAY"))
+        (part "SKRHABE010"))
       (sheetpath
         (names "/")
         (tstamps "/"))
@@ -1905,7 +1929,7 @@
         (field
           (name "SKiDL Tag") "RST")
         (field
-          (name "SKiDL Line") "gen_netlist.py:54"))
+          (name "SKiDL Line") "gen_netlist.py:62"))
       (libsource
         (lib "NO_LIB")
         (part "RST"))
@@ -1929,7 +1953,7 @@
         (field
           (name "SKiDL Tag") "BOOT")
         (field
-          (name "SKiDL Line") "gen_netlist.py:54"))
+          (name "SKiDL Line") "gen_netlist.py:62"))
       (libsource
         (lib "NO_LIB")
         (part "BOOT"))
@@ -1953,7 +1977,7 @@
         (field
           (name "SKiDL Tag") "ESP32")
         (field
-          (name "SKiDL Line") "gen_netlist.py:54"))
+          (name "SKiDL Line") "gen_netlist.py:62"))
       (libsource
         (lib "NO_LIB")
         (part "ESP32-S3-WROOM-1"))
@@ -1977,7 +2001,7 @@
         (field
           (name "SKiDL Tag") "DAC")
         (field
-          (name "SKiDL Line") "gen_netlist.py:54"))
+          (name "SKiDL Line") "gen_netlist.py:62"))
       (libsource
         (lib "NO_LIB")
         (part "PCM5102A"))
@@ -2001,7 +2025,7 @@
         (field
           (name "SKiDL Tag") "AMP")
         (field
-          (name "SKiDL Line") "gen_netlist.py:54"))
+          (name "SKiDL Line") "gen_netlist.py:62"))
       (libsource
         (lib "NO_LIB")
         (part "PAM8302A"))
@@ -2025,7 +2049,7 @@
         (field
           (name "SKiDL Tag") "CHG")
         (field
-          (name "SKiDL Line") "gen_netlist.py:54"))
+          (name "SKiDL Line") "gen_netlist.py:62"))
       (libsource
         (lib "NO_LIB")
         (part "TP4056"))
@@ -2049,7 +2073,7 @@
         (field
           (name "SKiDL Tag") "REG")
         (field
-          (name "SKiDL Line") "gen_netlist.py:54"))
+          (name "SKiDL Line") "gen_netlist.py:62"))
       (libsource
         (lib "NO_LIB")
         (part "TPS63020"))
@@ -2073,7 +2097,7 @@
         (field
           (name "SKiDL Tag") "ESD")
         (field
-          (name "SKiDL Line") "gen_netlist.py:54"))
+          (name "SKiDL Line") "gen_netlist.py:62"))
       (libsource
         (lib "NO_LIB")
         (part "USBLC6-2SC6"))
@@ -2088,14 +2112,6 @@
       (name "+3V3")
       (class "Default")
       (node
-        (ref "C12")
-        (pin "1")
-        (pintype "PASSIVE"))
-      (node
-        (ref "C13")
-        (pin "1")
-        (pintype "PASSIVE"))
-      (node
         (ref "C14")
         (pin "1")
         (pintype "PASSIVE"))
@@ -2104,19 +2120,27 @@
         (pin "1")
         (pintype "PASSIVE"))
       (node
+        (ref "C16")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "C18")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "C23")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "C24")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
         (ref "C25")
         (pin "1")
         (pintype "PASSIVE"))
       (node
         (ref "C26")
-        (pin "1")
-        (pintype "PASSIVE"))
-      (node
-        (ref "C27")
-        (pin "1")
-        (pintype "PASSIVE"))
-      (node
-        (ref "C28")
         (pin "1")
         (pintype "PASSIVE"))
       (node
@@ -2148,35 +2172,31 @@
         (pin "5")
         (pintype "POWER-IN"))
       (node
-        (ref "R11")
-        (pin "1")
-        (pintype "PASSIVE"))
-      (node
-        (ref "R13")
-        (pin "2")
-        (pintype "PASSIVE"))
-      (node
         (ref "R14")
         (pin "1")
         (pintype "PASSIVE"))
       (node
-        (ref "R15")
+        (ref "R16")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "R17")
         (pin "1")
         (pintype "PASSIVE"))
       (node
         (ref "R18")
-        (pin "2")
+        (pin "1")
         (pintype "PASSIVE"))
       (node
         (ref "R21")
         (pin "2")
         (pintype "PASSIVE"))
       (node
-        (ref "R26")
+        (ref "R24")
         (pin "2")
         (pintype "PASSIVE"))
       (node
-        (ref "R27")
+        (ref "R29")
         (pin "2")
         (pintype "PASSIVE"))
       (node
@@ -2184,11 +2204,15 @@
         (pin "2")
         (pintype "PASSIVE"))
       (node
-        (ref "R31")
+        (ref "R32")
         (pin "2")
         (pintype "PASSIVE"))
       (node
-        (ref "R32")
+        (ref "R33")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "R34")
         (pin "2")
         (pintype "PASSIVE"))
       (node
@@ -2220,15 +2244,15 @@
       (name "AIN")
       (class "Default")
       (node
-        (ref "C21")
+        (ref "C19")
         (pin "1")
         (pintype "PASSIVE"))
       (node
-        (ref "R23")
+        (ref "R26")
         (pin "2")
         (pintype "PASSIVE"))
       (node
-        (ref "R24")
+        (ref "R27")
         (pin "2")
         (pintype "PASSIVE")))
     (net
@@ -2236,7 +2260,7 @@
       (name "AMP_EN")
       (class "Default")
       (node
-        (ref "R25")
+        (ref "R28")
         (pin "1")
         (pintype "PASSIVE"))
       (node
@@ -2249,35 +2273,7 @@
         (pintype "INPUT")))
     (net
       (code 4)
-      (name "BL_G")
-      (class "Default")
-      (node
-        (ref "Q1")
-        (pin "1")
-        (pintype "INPUT"))
-      (node
-        (ref "R28")
-        (pin "2")
-        (pintype "PASSIVE"))
-      (node
-        (ref "R29")
-        (pin "1")
-        (pintype "PASSIVE")))
-    (net
-      (code 5)
       (name "CHG_CHRG")
-      (class "Default")
-      (node
-        (ref "R6")
-        (pin "2")
-        (pintype "PASSIVE"))
-      (node
-        (ref "U4")
-        (pin "7")
-        (pintype "OUTPUT")))
-    (net
-      (code 6)
-      (name "CHG_STBY")
       (class "Default")
       (node
         (ref "R7")
@@ -2285,14 +2281,26 @@
         (pintype "PASSIVE"))
       (node
         (ref "U4")
+        (pin "7")
+        (pintype "OUTPUT")))
+    (net
+      (code 5)
+      (name "CHG_STBY")
+      (class "Default")
+      (node
+        (ref "R8")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "U4")
         (pin "6")
         (pintype "OUTPUT")))
     (net
-      (code 7)
+      (code 6)
       (name "DISP_BL")
       (class "Default")
       (node
-        (ref "R28")
+        (ref "R31")
         (pin "1")
         (pintype "PASSIVE"))
       (node
@@ -2300,7 +2308,7 @@
         (pin "8")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 8)
+      (code 7)
       (name "DISP_CLK")
       (class "Default")
       (node
@@ -2312,7 +2320,7 @@
         (pin "21")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 9)
+      (code 8)
       (name "DISP_CS")
       (class "Default")
       (node
@@ -2324,7 +2332,7 @@
         (pin "19")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 10)
+      (code 9)
       (name "DISP_DC")
       (class "Default")
       (node
@@ -2336,7 +2344,7 @@
         (pin "22")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 11)
+      (code 10)
       (name "DISP_MOSI")
       (class "Default")
       (node
@@ -2348,7 +2356,7 @@
         (pin "20")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 12)
+      (code 11)
       (name "DISP_RST")
       (class "Default")
       (node
@@ -2364,7 +2372,7 @@
         (pin "23")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 13)
+      (code 12)
       (name "EN")
       (class "Default")
       (node
@@ -2372,7 +2380,7 @@
         (pin "1")
         (pintype "PASSIVE"))
       (node
-        (ref "R14")
+        (ref "R17")
         (pin "2")
         (pintype "PASSIVE"))
       (node
@@ -2384,7 +2392,7 @@
         (pin "3")
         (pintype "INPUT")))
     (net
-      (code 14)
+      (code 13)
       (name "GND")
       (class "Default")
       (node
@@ -2397,10 +2405,6 @@
         (pintype "PASSIVE"))
       (node
         (ref "C11")
-        (pin "2")
-        (pintype "PASSIVE"))
-      (node
-        (ref "C12")
         (pin "2")
         (pintype "PASSIVE"))
       (node
@@ -2424,7 +2428,19 @@
         (pin "2")
         (pintype "PASSIVE"))
       (node
+        (ref "C18")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
         (ref "C2")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "C20")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "C21")
         (pin "2")
         (pintype "PASSIVE"))
       (node
@@ -2445,14 +2461,6 @@
         (pintype "PASSIVE"))
       (node
         (ref "C26")
-        (pin "2")
-        (pintype "PASSIVE"))
-      (node
-        (ref "C27")
-        (pin "2")
-        (pintype "PASSIVE"))
-      (node
-        (ref "C28")
         (pin "2")
         (pintype "PASSIVE"))
       (node
@@ -2532,7 +2540,7 @@
         (pin "3")
         (pintype "POWER-IN"))
       (node
-        (ref "Q1")
+        (ref "Q2")
         (pin "2")
         (pintype "PASSIVE"))
       (node
@@ -2544,15 +2552,15 @@
         (pin "2")
         (pintype "PASSIVE"))
       (node
-        (ref "R10")
+        (ref "R11")
         (pin "2")
         (pintype "PASSIVE"))
       (node
-        (ref "R12")
+        (ref "R13")
         (pin "2")
         (pintype "PASSIVE"))
       (node
-        (ref "R17")
+        (ref "R15")
         (pin "2")
         (pintype "PASSIVE"))
       (node
@@ -2560,7 +2568,7 @@
         (pin "2")
         (pintype "PASSIVE"))
       (node
-        (ref "R22")
+        (ref "R20")
         (pin "2")
         (pintype "PASSIVE"))
       (node
@@ -2568,20 +2576,28 @@
         (pin "2")
         (pintype "PASSIVE"))
       (node
-        (ref "R29")
+        (ref "R28")
         (pin "2")
         (pintype "PASSIVE"))
       (node
-        (ref "R3")
+        (ref "R4")
         (pin "2")
         (pintype "PASSIVE"))
       (node
-        (ref "R5")
+        (ref "R6")
         (pin "2")
         (pintype "PASSIVE"))
       (node
         (ref "SW1")
-        (pin "6")
+        (pin "5")
+        (pintype "PASSIVE"))
+      (node
+        (ref "SW1")
+        (pin "7")
+        (pintype "PASSIVE"))
+      (node
+        (ref "SW1")
+        (pin "8")
         (pintype "PASSIVE"))
       (node
         (ref "SW2")
@@ -2660,23 +2676,23 @@
         (pin "2")
         (pintype "POWER-IN")))
     (net
-      (code 15)
+      (code 14)
       (name "HOLD_G")
       (class "Default")
       (node
-        (ref "Q3")
+        (ref "Q2")
         (pin "1")
         (pintype "INPUT"))
       (node
         (ref "R10")
-        (pin "1")
+        (pin "2")
         (pintype "PASSIVE"))
       (node
-        (ref "R9")
-        (pin "2")
+        (ref "R11")
+        (pin "1")
         (pintype "PASSIVE")))
     (net
-      (code 16)
+      (code 15)
       (name "HP_DET")
       (class "Default")
       (node
@@ -2684,7 +2700,7 @@
         (pin "TN")
         (pintype "PASSIVE"))
       (node
-        (ref "R21")
+        (ref "R24")
         (pin "1")
         (pintype "PASSIVE"))
       (node
@@ -2692,35 +2708,35 @@
         (pin "17")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 17)
+      (code 16)
       (name "HP_L")
       (class "Default")
-      (node
-        (ref "C19")
-        (pin "2")
-        (pintype "PASSIVE"))
       (node
         (ref "J6")
         (pin "T")
         (pintype "PASSIVE"))
       (node
         (ref "R22")
-        (pin "1")
-        (pintype "PASSIVE")))
-    (net
-      (code 18)
-      (name "HP_R")
-      (class "Default")
-      (node
-        (ref "C20")
         (pin "2")
         (pintype "PASSIVE"))
       (node
-        (ref "J6")
-        (pin "R1")
+        (ref "R25")
+        (pin "1")
         (pintype "PASSIVE")))
     (net
-      (code 19)
+      (code 17)
+      (name "HP_R")
+      (class "Default")
+      (node
+        (ref "J6")
+        (pin "R1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "R23")
+        (pin "2")
+        (pintype "PASSIVE")))
+    (net
+      (code 18)
       (name "I2S_BCK")
       (class "Default")
       (node
@@ -2732,7 +2748,7 @@
         (pin "13")
         (pintype "INPUT")))
     (net
-      (code 20)
+      (code 19)
       (name "I2S_DATA")
       (class "Default")
       (node
@@ -2744,7 +2760,7 @@
         (pin "14")
         (pintype "INPUT")))
     (net
-      (code 21)
+      (code 20)
       (name "I2S_WS")
       (class "Default")
       (node
@@ -2756,11 +2772,11 @@
         (pin "15")
         (pintype "INPUT")))
     (net
-      (code 22)
+      (code 21)
       (name "IO0")
       (class "Default")
       (node
-        (ref "R15")
+        (ref "R18")
         (pin "2")
         (pintype "PASSIVE"))
       (node
@@ -2771,6 +2787,18 @@
         (ref "U1")
         (pin "28")
         (pintype "BIDIRECTIONAL")))
+    (net
+      (code 22)
+      (name "LCD_LED")
+      (class "Default")
+      (node
+        (ref "J3")
+        (pin "8")
+        (pintype "POWER-IN"))
+      (node
+        (ref "R31")
+        (pin "2")
+        (pintype "PASSIVE")))
     (net
       (code 23)
       (name "MIC_SCK")
@@ -2821,22 +2849,50 @@
         (pintype "PASSIVE")))
     (net
       (code 27)
-      (name "N$11")
+      (name "N$10")
       (class "Default")
       (node
-        (ref "C16")
+        (ref "R14")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "R15")
         (pin "1")
         (pintype "PASSIVE"))
       (node
-        (ref "U2")
-        (pin "18")
-        (pintype "PASSIVE")))
+        (ref "U5")
+        (pin "3")
+        (pintype "INPUT")))
     (net
       (code 28)
       (name "N$12")
       (class "Default")
       (node
-        (ref "C17")
+        (ref "C12")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "U2")
+        (pin "2")
+        (pintype "PASSIVE")))
+    (net
+      (code 29)
+      (name "N$13")
+      (class "Default")
+      (node
+        (ref "C12")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "U2")
+        (pin "4")
+        (pintype "PASSIVE")))
+    (net
+      (code 30)
+      (name "N$14")
+      (class "Default")
+      (node
+        (ref "C13")
         (pin "1")
         (pintype "PASSIVE"))
       (node
@@ -2844,35 +2900,23 @@
         (pin "5")
         (pintype "PASSIVE")))
     (net
-      (code 29)
-      (name "N$13")
-      (class "Default")
-      (node
-        (ref "C18")
-        (pin "1")
-        (pintype "PASSIVE"))
-      (node
-        (ref "U2")
-        (pin "2")
-        (pintype "PASSIVE")))
-    (net
-      (code 30)
-      (name "N$14")
-      (class "Default")
-      (node
-        (ref "C18")
-        (pin "2")
-        (pintype "PASSIVE"))
-      (node
-        (ref "U2")
-        (pin "4")
-        (pintype "PASSIVE")))
-    (net
       (code 31)
       (name "N$15")
       (class "Default")
       (node
-        (ref "R18")
+        (ref "C17")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "U2")
+        (pin "18")
+        (pintype "PASSIVE")))
+    (net
+      (code 32)
+      (name "N$16")
+      (class "Default")
+      (node
+        (ref "R21")
         (pin "1")
         (pintype "PASSIVE"))
       (node
@@ -2880,35 +2924,11 @@
         (pin "17")
         (pintype "INPUT")))
     (net
-      (code 32)
-      (name "N$16")
-      (class "Default")
-      (node
-        (ref "C19")
-        (pin "1")
-        (pintype "PASSIVE"))
-      (node
-        (ref "R19")
-        (pin "2")
-        (pintype "PASSIVE")))
-    (net
       (code 33)
       (name "N$17")
       (class "Default")
       (node
-        (ref "C20")
-        (pin "1")
-        (pintype "PASSIVE"))
-      (node
-        (ref "R20")
-        (pin "2")
-        (pintype "PASSIVE")))
-    (net
-      (code 34)
-      (name "N$18")
-      (class "Default")
-      (node
-        (ref "C21")
+        (ref "C19")
         (pin "2")
         (pintype "PASSIVE"))
       (node
@@ -2916,17 +2936,29 @@
         (pin "3")
         (pintype "INPUT")))
     (net
-      (code 35)
-      (name "N$19")
+      (code 34)
+      (name "N$18")
       (class "Default")
       (node
-        (ref "C22")
+        (ref "C20")
         (pin "1")
         (pintype "PASSIVE"))
       (node
         (ref "U3")
         (pin "4")
         (pintype "INPUT")))
+    (net
+      (code 35)
+      (name "N$19")
+      (class "Default")
+      (node
+        (ref "FB1")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "U3")
+        (pin "5")
+        (pintype "OUTPUT")))
     (net
       (code 36)
       (name "N$2")
@@ -2944,18 +2976,6 @@
       (name "N$20")
       (class "Default")
       (node
-        (ref "FB1")
-        (pin "1")
-        (pintype "PASSIVE"))
-      (node
-        (ref "U3")
-        (pin "5")
-        (pintype "OUTPUT")))
-    (net
-      (code 38)
-      (name "N$21")
-      (class "Default")
-      (node
         (ref "FB2")
         (pin "1")
         (pintype "PASSIVE"))
@@ -2964,19 +2984,7 @@
         (pin "8")
         (pintype "OUTPUT")))
     (net
-      (code 39)
-      (name "N$22")
-      (class "Default")
-      (node
-        (ref "J3")
-        (pin "8")
-        (pintype "POWER-IN"))
-      (node
-        (ref "Q1")
-        (pin "3")
-        (pintype "PASSIVE")))
-    (net
-      (code 40)
+      (code 38)
       (name "N$3")
       (class "Default")
       (node
@@ -2988,15 +2996,27 @@
         (pin "2")
         (pintype "PASSIVE")))
     (net
-      (code 41)
+      (code 39)
       (name "N$4")
       (class "Default")
       (node
+        (ref "R3")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
         (ref "R4")
+        (pin "1")
+        (pintype "PASSIVE")))
+    (net
+      (code 40)
+      (name "N$5")
+      (class "Default")
+      (node
+        (ref "R5")
         (pin "1")
         (pintype "PASSIVE"))
       (node
-        (ref "R5")
+        (ref "R6")
         (pin "1")
         (pintype "PASSIVE"))
       (node
@@ -3004,19 +3024,7 @@
         (pin "1")
         (pintype "INPUT")))
     (net
-      (code 42)
-      (name "N$5")
-      (class "Default")
-      (node
-        (ref "D2")
-        (pin "1")
-        (pintype "PASSIVE"))
-      (node
-        (ref "R6")
-        (pin "1")
-        (pintype "PASSIVE")))
-    (net
-      (code 43)
+      (code 41)
       (name "N$6")
       (class "Default")
       (node
@@ -3028,8 +3036,20 @@
         (pin "1")
         (pintype "PASSIVE")))
     (net
-      (code 44)
+      (code 42)
       (name "N$7")
+      (class "Default")
+      (node
+        (ref "D4")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "R8")
+        (pin "1")
+        (pintype "PASSIVE")))
+    (net
+      (code 43)
+      (name "N$8")
       (class "Default")
       (node
         (ref "L1")
@@ -3044,8 +3064,8 @@
         (pin "9")
         (pintype "PASSIVE")))
     (net
-      (code 45)
-      (name "N$8")
+      (code 44)
+      (name "N$9")
       (class "Default")
       (node
         (ref "L1")
@@ -3060,35 +3080,19 @@
         (pin "7")
         (pintype "PASSIVE")))
     (net
-      (code 46)
-      (name "N$9")
-      (class "Default")
-      (node
-        (ref "R11")
-        (pin "2")
-        (pintype "PASSIVE"))
-      (node
-        (ref "R12")
-        (pin "1")
-        (pintype "PASSIVE"))
-      (node
-        (ref "U5")
-        (pin "3")
-        (pintype "INPUT")))
-    (net
-      (code 47)
+      (code 45)
       (name "NAV_DN")
       (class "Default")
       (node
         (ref "SW1")
-        (pin "2")
+        (pin "6")
         (pintype "PASSIVE"))
       (node
         (ref "U1")
         (pin "33")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 48)
+      (code 46)
       (name "NAV_L")
       (class "Default")
       (node
@@ -3100,7 +3104,7 @@
         (pin "32")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 49)
+      (code 47)
       (name "NAV_MID")
       (class "Default")
       (node
@@ -3108,15 +3112,15 @@
         (pin "1")
         (pintype "PASSIVE"))
       (node
-        (ref "SW1")
-        (pin "5")
+        (ref "D2")
+        (pin "1")
         (pintype "PASSIVE"))
       (node
-        (ref "U1")
-        (pin "24")
-        (pintype "BIDIRECTIONAL")))
+        (ref "SW1")
+        (pin "2")
+        (pintype "PASSIVE")))
     (net
-      (code 50)
+      (code 48)
       (name "NAV_R")
       (class "Default")
       (node
@@ -3128,7 +3132,19 @@
         (pin "25")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 51)
+      (code 49)
+      (name "NAV_SNS")
+      (class "Default")
+      (node
+        (ref "D2")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "U1")
+        (pin "24")
+        (pintype "BIDIRECTIONAL")))
+    (net
+      (code 50)
       (name "NAV_UP")
       (class "Default")
       (node
@@ -3140,15 +3156,15 @@
         (pin "34")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 52)
+      (code 51)
       (name "OUTL")
       (class "Default")
       (node
-        (ref "R19")
+        (ref "R22")
         (pin "1")
         (pintype "PASSIVE"))
       (node
-        (ref "R23")
+        (ref "R26")
         (pin "1")
         (pintype "PASSIVE"))
       (node
@@ -3156,15 +3172,15 @@
         (pin "6")
         (pintype "OUTPUT")))
     (net
-      (code 53)
+      (code 52)
       (name "OUTR")
       (class "Default")
       (node
-        (ref "R20")
+        (ref "R23")
         (pin "1")
         (pintype "PASSIVE"))
       (node
-        (ref "R24")
+        (ref "R27")
         (pin "1")
         (pintype "PASSIVE"))
       (node
@@ -3172,11 +3188,11 @@
         (pin "7")
         (pintype "OUTPUT")))
     (net
-      (code 54)
+      (code 53)
       (name "PG")
       (class "Default")
       (node
-        (ref "R13")
+        (ref "R16")
         (pin "1")
         (pintype "PASSIVE"))
       (node
@@ -3184,7 +3200,7 @@
         (pin "14")
         (pintype "OUTPUT")))
     (net
-      (code 55)
+      (code 54)
       (name "PWR_G")
       (class "Default")
       (node
@@ -3192,23 +3208,27 @@
         (pin "2")
         (pintype "PASSIVE"))
       (node
-        (ref "Q2")
+        (ref "Q1")
         (pin "1")
         (pintype "INPUT"))
+      (node
+        (ref "Q2")
+        (pin "3")
+        (pintype "PASSIVE"))
       (node
         (ref "Q3")
         (pin "3")
         (pintype "PASSIVE"))
       (node
-        (ref "R8")
+        (ref "R9")
         (pin "2")
         (pintype "PASSIVE")))
     (net
-      (code 56)
+      (code 55)
       (name "PWR_HOLD")
       (class "Default")
       (node
-        (ref "R9")
+        (ref "R10")
         (pin "1")
         (pintype "PASSIVE"))
       (node
@@ -3216,7 +3236,7 @@
         (pin "26")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 57)
+      (code 56)
       (name "SD_CLK")
       (class "Default")
       (node
@@ -3228,7 +3248,7 @@
         (pin "36")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 58)
+      (code 57)
       (name "SD_CS")
       (class "Default")
       (node
@@ -3236,7 +3256,7 @@
         (pin "2")
         (pintype "BIDIRECTIONAL"))
       (node
-        (ref "R30")
+        (ref "R32")
         (pin "1")
         (pintype "PASSIVE"))
       (node
@@ -3244,7 +3264,7 @@
         (pin "40")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 59)
+      (code 58)
       (name "SD_MISO")
       (class "Default")
       (node
@@ -3252,7 +3272,7 @@
         (pin "7")
         (pintype "BIDIRECTIONAL"))
       (node
-        (ref "R32")
+        (ref "R34")
         (pin "1")
         (pintype "PASSIVE"))
       (node
@@ -3260,7 +3280,7 @@
         (pin "35")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 60)
+      (code 59)
       (name "SD_MOSI")
       (class "Default")
       (node
@@ -3268,7 +3288,7 @@
         (pin "3")
         (pintype "BIDIRECTIONAL"))
       (node
-        (ref "R31")
+        (ref "R33")
         (pin "1")
         (pintype "PASSIVE"))
       (node
@@ -3276,7 +3296,7 @@
         (pin "39")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 61)
+      (code 60)
       (name "SPK_N")
       (class "Default")
       (node
@@ -3288,7 +3308,7 @@
         (pin "2")
         (pintype "PASSIVE")))
     (net
-      (code 62)
+      (code 61)
       (name "SPK_P")
       (class "Default")
       (node
@@ -3300,7 +3320,7 @@
         (pin "1")
         (pintype "PASSIVE")))
     (net
-      (code 63)
+      (code 62)
       (name "TOUCH_SCL")
       (class "Default")
       (node
@@ -3308,7 +3328,7 @@
         (pin "10")
         (pintype "BIDIRECTIONAL"))
       (node
-        (ref "R27")
+        (ref "R30")
         (pin "1")
         (pintype "PASSIVE"))
       (node
@@ -3316,7 +3336,7 @@
         (pin "10")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 64)
+      (code 63)
       (name "TOUCH_SDA")
       (class "Default")
       (node
@@ -3324,7 +3344,7 @@
         (pin "12")
         (pintype "BIDIRECTIONAL"))
       (node
-        (ref "R26")
+        (ref "R29")
         (pin "1")
         (pintype "PASSIVE"))
       (node
@@ -3332,7 +3352,7 @@
         (pin "9")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 65)
+      (code 64)
       (name "USB_DM")
       (class "Default")
       (node
@@ -3356,7 +3376,7 @@
         (pin "4")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 66)
+      (code 65)
       (name "USB_DP")
       (class "Default")
       (node
@@ -3380,7 +3400,7 @@
         (pin "6")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 67)
+      (code 66)
       (name "VBAT")
       (class "Default")
       (node
@@ -3392,11 +3412,11 @@
         (pin "1")
         (pintype "POWER-IN"))
       (node
-        (ref "Q2")
+        (ref "Q1")
         (pin "2")
         (pintype "PASSIVE"))
       (node
-        (ref "R8")
+        (ref "R9")
         (pin "1")
         (pintype "PASSIVE"))
       (node
@@ -3404,7 +3424,7 @@
         (pin "5")
         (pintype "POWER-IN")))
     (net
-      (code 68)
+      (code 67)
       (name "VBAT_SENSE")
       (class "Default")
       (node
@@ -3412,11 +3432,11 @@
         (pin "1")
         (pintype "PASSIVE"))
       (node
-        (ref "R16")
+        (ref "R19")
         (pin "2")
         (pintype "PASSIVE"))
       (node
-        (ref "R17")
+        (ref "R20")
         (pin "1")
         (pintype "PASSIVE"))
       (node
@@ -3424,7 +3444,7 @@
         (pin "15")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 69)
+      (code 68)
       (name "VBUS")
       (class "Default")
       (node
@@ -3436,11 +3456,11 @@
         (pin "1")
         (pintype "PASSIVE"))
       (node
-        (ref "D2")
+        (ref "D3")
         (pin "2")
         (pintype "PASSIVE"))
       (node
-        (ref "D3")
+        (ref "D4")
         (pin "2")
         (pintype "PASSIVE"))
       (node
@@ -3460,7 +3480,11 @@
         (pin "B9")
         (pintype "POWER-IN"))
       (node
-        (ref "R4")
+        (ref "R12")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "R5")
         (pin "2")
         (pintype "PASSIVE"))
       (node
@@ -3476,15 +3500,31 @@
         (pin "5")
         (pintype "POWER-IN")))
     (net
+      (code 69)
+      (name "VBUS_ON")
+      (class "Default")
+      (node
+        (ref "Q3")
+        (pin "1")
+        (pintype "INPUT"))
+      (node
+        (ref "R12")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "R13")
+        (pin "1")
+        (pintype "PASSIVE")))
+    (net
       (code 70)
       (name "VSYS")
       (class "Default")
       (node
-        (ref "C23")
+        (ref "C21")
         (pin "1")
         (pintype "PASSIVE"))
       (node
-        (ref "C24")
+        (ref "C22")
         (pin "1")
         (pintype "PASSIVE"))
       (node
@@ -3496,11 +3536,11 @@
         (pin "1")
         (pintype "PASSIVE"))
       (node
-        (ref "Q2")
+        (ref "Q1")
         (pin "3")
         (pintype "PASSIVE"))
       (node
-        (ref "R16")
+        (ref "R19")
         (pin "1")
         (pintype "PASSIVE"))
       (node

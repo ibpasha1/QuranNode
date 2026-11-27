@@ -14,6 +14,7 @@
 #include "esp_system.h"
 #include "esp_heap_caps.h"
 #include "esp_timer.h"
+#include "driver/gpio.h"
 
 #include "hal.h"
 #include "app.h"
@@ -22,6 +23,7 @@
 #include "ota.h"
 #include "theme.h"
 #include "font.h"
+#include "pin_config.h"
 
 static const char *TAG = "QURANNODE";
 
@@ -130,6 +132,12 @@ static void qn_task(void *arg)
 
 void app_main(void)
 {
+    // Soft-latch power: latch Q_PWR on before anything else so the user can let go
+    // of the centre button (custom mainboard; on the devkit GPIO48 is just the RGB
+    // LED's data line, so this is harmless there). Drive LOW to power off.
+    gpio_set_direction(PIN_PWR_HOLD, GPIO_MODE_OUTPUT);
+    gpio_set_level(PIN_PWR_HOLD, 1);
+
     // Reset reason: 1=POWERON 3=SW 4=PANIC 5/6/7=watchdog 9=BROWNOUT. If pressing
     // a button "reboots" the screen, this shows up as 9 (power) or 4 (crash).
     ESP_LOGW(TAG, "boot — reset reason = %d", (int)esp_reset_reason());
