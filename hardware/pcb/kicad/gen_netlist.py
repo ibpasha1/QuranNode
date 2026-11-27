@@ -24,7 +24,7 @@ n = {name: Net(name) for name in [
     "DISP_CS","DISP_MOSI","DISP_CLK","DISP_DC","DISP_RST","DISP_BL","LCD_LED",
     "TOUCH_SDA","TOUCH_SCL","SD_CS","SD_MOSI","SD_CLK","SD_MISO",
     "NAV_UP","NAV_DN","NAV_L","NAV_R","NAV_MID","NAV_SNS","AMP_EN",
-    "OUTL","OUTR","AIN","SPK_P","SPK_N","HP_L","HP_R","HP_DET","HP_SW","SD_D1","SD_D2","DBG_TX","DBG_RX",
+    "OUTL","OUTR","AIN","SPK_P","SPK_N","HP_L","HP_R","HP_DET","HP_SW","SD_D1","SD_D2","DBG_TX","DBG_RX","AINN",
     "EN","IO0","CHG_CHRG","CHG_STBY","PG","VBAT_SENSE",
     "PWR_G","PWR_HOLD","HOLD_G","VBUS_ON",
 ]}
@@ -158,12 +158,14 @@ hp  = ic("TRS_3.5","J","Connector_Audio:Jack_3.5mm_PJ31060-I_Horizontal",[
     ("S","GND",PWR),("T","L",PAS),("R1","R",PAS),("R2","NC2",PAS),("TN","TN",PAS),("R1N","R1N",PAS)], "HP")
 # Alps SKRHABE010 4-direction + centre-push SMD switch (LCSC C139794, machine-placed).
 # Pin functions + land pattern are JLCPCB's own library part for C139794. CENTRE (2) and
-# COMMON (5) matter -- the centre press is the power button. The stem tips toward the
-# body CORNERS (each direction's terminal exits at its corner), so the part is mounted
-# rotated 45 deg (build_board.py) with the A corner pointing up: A=up, B=down, C=left,
-# D=right. Confirm at bring-up; a wrong guess is a remap in pin_config.h.
+# COMMON (5) matter -- the centre press is the power button. Terminal letters follow the
+# Alps datasheet circuit (1 A, 2 Center, 3 C, 4 B, 5 Common, 6 D; JLCPCB's symbol swaps
+# the B/D labels). Its drawing shows the four operating directions on the body
+# DIAGONALS, each toward the corner its terminal exits at, so the part is mounted
+# rotated 45 deg (build_board.py) with the A corner pointing up: A=up, D=down, C=left,
+# B=right. Confirm at bring-up; a wrong guess is a remap in pin_config.h.
 navsw = ic("SKRHABE010","SW","qurannode:SW_Alps_SKRHABE010",[
-    ("1","A",PAS),("2","CEN",PAS),("3","C",PAS),("4","D",PAS),("5","COM",PAS),("6","B",PAS),
+    ("1","A",PAS),("2","CEN",PAS),("3","C",PAS),("4","B",PAS),("5","COM",PAS),("6","D",PAS),
     ("7","FR1",PAS),("8","FR2",PAS)], "NAV")
 rstsw = ic("RST","SW","Button_Switch_SMD:SW_SPST_TL3342",[("1","1",PAS),("2","2",PAS)], "RST")
 bootsw= ic("BOOT","SW","Button_Switch_SMD:SW_SPST_TL3342",[("1","1",PAS),("2","2",PAS)], "BOOT")
@@ -243,9 +245,14 @@ Cvin1=C8(value="10u",tag="Cvin1"); Cvin1[1]+=VSYS; Cvin1[2]+=GND
 Cvin2=C8(value="10u",tag="Cvin2"); Cvin2[1]+=VSYS; Cvin2[2]+=GND
 Cvo1=C8(value="22u",tag="Cvo1"); Cvo1[1]+=V3; Cvo1[2]+=GND
 Cvo2=C8(value="22u",tag="Cvo2"); Cvo2[1]+=V3; Cvo2[2]+=GND
+# datasheet (SLVS916) typical circuit: 3 x 22u on VOUT (~30u effective after DC-bias
+# derating) and 0.1u right at VINA, the control-stage supply.
+Cvo3=C8(value="22u",tag="Cvo3"); Cvo3[1]+=V3; Cvo3[2]+=GND
+Cvina=C4(value="100n",tag="Cvina"); Cvina[1]+=VSYS; Cvina[2]+=GND
 # layout-critical (2.4 MHz, amps): inductor on the switch pins, caps on VIN/VOUT, FB
 # divider on the FB pin -- in that priority.
-near(L1,reg,8); near(Cvin1,reg,10); near(Cvo1,reg,4); near(Cvin2,reg,11); near(Cvo2,reg,5)
+near(L1,reg,8); near(Cvin1,reg,10); near(Cvo1,reg,4); near(Cvina,reg,1); near(Cvin2,reg,11); near(Cvo2,reg,5)
+near(Cvo3,reg,5)
 near(Rfb1,reg,3); near(Rfb2,reg,3); near(Rpg,reg,14)
 
 # ==================================================================== MCU
@@ -308,6 +315,10 @@ n["OUTL"]+=RolL[1]; RolL[2]+=n["HP_L"]
 n["OUTR"]+=RolR[1]; RolR[2]+=n["HP_R"]
 near(RolL,dac,6); near(RolR,dac,7)
 hp["L"]+=n["HP_L"]; hp["R"]+=n["HP_R"]; hp["GND"]+=GND
+# Ring-2 contact -> GND too. With a plain 3-pole plug it lands on the sleeve anyway; with
+# a 4-pole phone headset (CTIA: tip L, ring R, ring-2 GND, sleeve mic) it IS the ground,
+# and leaving it open returned the audio through the mic capsule (thin, vocals cancel).
+hp["NC2"]+=GND
 # Headphone-insert detect: the jack's tip-switch (TN) opens when a plug is inserted.
 # No plug: the switch ties TN to the tip, i.e. to the audio itself (+/-3 V at full
 # scale, 0 V average) -- it must NOT reach GPIO46 directly (negative swings would
@@ -324,16 +335,24 @@ Rhtip=R(value="20k",tag="Rhptip"); Rhtip[1]+=n["HP_L"]; Rhtip[2]+=GND; near(Rhti
 # amp: sum L+R into IN+. The amp sits at the SPEAKER connector (short class-D outputs,
 # ferrites at the amp); the long run back to the DAC is the low-impedance OUTL/OUTR
 # pair, with the summing resistors + coupling caps at the amp input.
-RsumL=R(value="20k",tag="RsumL"); RsumR=R(value="20k",tag="RsumR")
+# Gain (PAM8302A datasheet): A = 150k / (10k internal + Rin). The DAC is 2.1 Vrms at
+# full scale and the bridge clips near 2.8 Vrms on a full cell, so the old 2 x 20k
+# (Rin = 10k -> A = 7.5) clipped everything above -15 dBFS. 2 x 100k -> Rin = 50k ->
+# A = 2.5 (+8 dB): full output about 5 dB below digital full scale. IN- gets the same
+# 50k (2 x 100k in parallel) so the differential input stays balanced. Louder/quieter =
+# change these four resistors together.
+RsumL=R(value="100k",tag="RsumL"); RsumR=R(value="100k",tag="RsumR")
+Rinn1=R(value="100k",tag="Rinn1"); Rinn2=R(value="100k",tag="Rinn2")
 Cinp=C4(value="470n",tag="Campin"); Cinn=C4(value="470n",tag="Campinn")
 n["OUTL"]+=RsumL[1]; n["OUTR"]+=RsumR[1]; RsumL[2]+=n["AIN"]; RsumR[2]+=n["AIN"]
 n["AIN"]+=Cinp[1]; Cinp[2]+=amp["IN+"]
-amp["IN-"]+=Cinn[1]; Cinn[2]+=GND
+amp["IN-"]+=Cinn[1]; Cinn[2]+=n["AINN"]
+Rinn1[1]+=n["AINN"]; Rinn1[2]+=GND; Rinn2[1]+=n["AINN"]; Rinn2[2]+=GND
 amp["VDD"]+=VSYS; amp["GND"]+=GND   # PAM8302A MSOP-8 has a single GND (pin7); pin2 is NC
 Camp=C8(value="10u",tag="Campvdd"); Camp[1]+=VSYS; Camp[2]+=GND
 Campd=C4(value="100n",tag="Campd"); Campd[1]+=VSYS; Campd[2]+=GND
 near(Campd,amp,6); near(Camp,amp,6); near(Cinp,amp,3); near(Cinn,amp,4)
-near(RsumL,Cinp,1); near(RsumR,Cinp,1)
+near(RsumL,Cinp,1); near(RsumR,Cinp,1); near(Rinn1,Cinn,2); near(Rinn2,Cinn,2)
 amp["SD"]+=n["AMP_EN"]; Rsd=R(value="100k",tag="Rampsd"); Rsd[1]+=n["AMP_EN"]; Rsd[2]+=GND; near(Rsd,amp,1)
 # ferrite + speaker
 Fp=FB(value="600R",tag="Fbp"); Fn=FB(value="600R",tag="Fbn")
@@ -360,6 +379,9 @@ Rtc=R(value="4k7",tag="Rtscl"); Rtc[1]+=n["TOUCH_SCL"]; Rtc[2]+=V3; near(Rtc,dis
 # pull LED low: dark screen, or inverted PWM on modules with a pull-up.)
 Rbl=R(value="100R",tag="Rbl"); Rbl[1]+=n["DISP_BL"]; Rbl[2]+=n["LCD_LED"]; disp["LED"]+=n["LCD_LED"]
 near(Rbl,disp,8)
+# keep the backlight off while GPIO15 floats (reset, boot, deep sleep) instead of
+# letting the module's LED input drift.
+Rblpd=R(value="100k",tag="Rblpd"); Rblpd[1]+=n["LCD_LED"]; Rblpd[2]+=GND; near(Rblpd,disp,8)
 Cdisp=C8(value="10u",tag="Cdisp"); Cdisp[1]+=V3; Cdisp[2]+=GND; near(Cdisp,disp,1)
 
 # ==================================================================== microSD
@@ -375,8 +397,8 @@ for pin,name,tg,pad in [("DAT1","SD_D1","Rsdd1",8),("DAT2","SD_D2","Rsdd2",1)]:
     rr=R(value="10k",tag=tg); sd[pin]+=n[name]; rr[1]+=n[name]; rr[2]+=V3; near(rr,sd,pad)
 
 # ==================================================================== NAV
-navsw["A"]+=n["NAV_UP"]; navsw["B"]+=n["NAV_DN"]; navsw["C"]+=n["NAV_L"]
-navsw["D"]+=n["NAV_R"]; navsw["CEN"]+=n["NAV_MID"]; navsw["COM"]+=GND
+navsw["A"]+=n["NAV_UP"]; navsw["D"]+=n["NAV_DN"]; navsw["C"]+=n["NAV_L"]
+navsw["B"]+=n["NAV_R"]; navsw["CEN"]+=n["NAV_MID"]; navsw["COM"]+=GND
 navsw["FR1"]+=GND; navsw["FR2"]+=GND          # metal frame tabs
 
 generate_netlist(file_="qurannode.net")
