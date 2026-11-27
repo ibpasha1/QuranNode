@@ -24,7 +24,7 @@ n = {name: Net(name) for name in [
     "DISP_CS","DISP_MOSI","DISP_CLK","DISP_DC","DISP_RST","DISP_BL","LCD_LED",
     "TOUCH_SDA","TOUCH_SCL","SD_CS","SD_MOSI","SD_CLK","SD_MISO",
     "NAV_UP","NAV_DN","NAV_L","NAV_R","NAV_MID","NAV_SNS","AMP_EN",
-    "OUTL","OUTR","AIN","SPK_P","SPK_N","HP_L","HP_R","HP_DET",
+    "OUTL","OUTR","AIN","SPK_P","SPK_N","HP_L","HP_R","HP_DET","HP_SW",
     "EN","IO0","CHG_CHRG","CHG_STBY","PG","VBAT_SENSE",
     "PWR_G","PWR_HOLD","HOLD_G","VBUS_ON",
 ]}
@@ -284,11 +284,17 @@ n["OUTR"]+=RolR[1]; RolR[2]+=n["HP_R"]
 near(RolL,dac,6); near(RolR,dac,7)
 hp["L"]+=n["HP_L"]; hp["R"]+=n["HP_R"]; hp["GND"]+=GND
 # Headphone-insert detect: the jack's tip-switch (TN) opens when a plug is inserted.
-# TN -> GPIO46 with a 100k pull-up. No plug: the switch ties TN to the tip, which the
-# DAC output holds at 0 V through 100R (the 20k tip pull-down covers a muted/unpowered
-# DAC) -> LOW. Plug inserted -> switch open -> pull-up -> HIGH.
-hp["TN"]+=n["HP_DET"]
-Rhpu=R(value="100k",tag="Rhpdet"); Rhpu[1]+=n["HP_DET"]; Rhpu[2]+=V3; near(Rhpu,hp,"TN")
+# No plug: the switch ties TN to the tip, i.e. to the audio itself (+/-3 V at full
+# scale, 0 V average) -- it must NOT reach GPIO46 directly (negative swings would
+# forward-bias the pin's clamp, positive peaks would read as "plug in"). So:
+#   TN -> 100k -> HP_DET, 1M pull-up, 1u to GND  (low-pass ~1.7 Hz)
+# No plug -> ~0.3 V +/- ripple = LOW. Plug in -> switch open -> 1M charges 1u -> HIGH
+# after ~1.5 s. The 1M also loses to GPIO46's reset pull-down, so the strap reads LOW
+# (normal ROM messages / BOOT-button download) even with headphones plugged in.
+hp["TN"]+=n["HP_SW"]
+Rhser=R(value="100k",tag="Rhpser"); Rhser[1]+=n["HP_SW"]; Rhser[2]+=n["HP_DET"]; near(Rhser,hp,"TN")
+Rhpu=R(value="1M",tag="Rhpdet"); Rhpu[1]+=n["HP_DET"]; Rhpu[2]+=V3; near(Rhpu,Rhser,2)
+Chp=C4(value="1u",tag="Chpdet"); Chp[1]+=n["HP_DET"]; Chp[2]+=GND; near(Chp,Rhser,2)
 Rhtip=R(value="20k",tag="Rhptip"); Rhtip[1]+=n["HP_L"]; Rhtip[2]+=GND; near(Rhtip,hp,"T")
 # amp: sum L+R into IN+. The amp sits at the SPEAKER connector (short class-D outputs,
 # ferrites at the amp); the long run back to the DAC is the low-impedance OUTL/OUTR

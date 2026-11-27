@@ -39,9 +39,11 @@
 //     still play off the DAC's line-out jack). Replaces the MAX98357 SD pin. ---
 #define PIN_AMP_EN          18
 
-// --- Headphone-insert detect: jack tip-switch -> GPIO46 (100k pull-up; 20k tip
-//     pull-down). Plug inserted -> switch opens -> HIGH; no plug -> LOW. GPIO46 is a
-//     strapping pin but ignored in normal boot (GPIO0 high) and only resistor-pulled. ---
+// --- Headphone-insert detect: jack tip-switch -> 100k -> GPIO46, with 1M pull-up and
+//     1u to GND at the pin (the tip carries +/-3 V audio when no plug is in, so the pin
+//     must only see the filtered level). Plug inserted -> switch opens -> HIGH (~1.5 s);
+//     no plug -> ~0.3 V = LOW. GPIO46 is a strapping pin: the 1M cannot beat its reset
+//     pull-down, so it straps LOW even with headphones in. ---
 #define PIN_HP_DETECT       46
 
 // --- I2S IN: INMP441 MEMS mic (I2S_NUM_1). L/R->GND ---

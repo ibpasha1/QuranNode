@@ -26,7 +26,8 @@ reconciliation). Everything is reproducible from scripts here.
 - **CPL orientation:** after exporting, run `python3 gen_assembly.py && $KPY jlc_orient.py &&
   python3 gen_assembly.py` — `jlc_orient.py` fits JLCPCB's library footprints onto the
   placed pads and writes `fab/jlc_orient.json`, which `gen_assembly.py` applies to the CPL.
-- FreeRouting: `-mp 20 -mt 1`, finishes in ~20 s. DRC: 0 errors, 0 unconnected (silk
+- FreeRouting: `-mp 60 -mt 1` (20 passes left NAV_UP/NAV_R open after the jack-detect
+  parts were added), finishes in ~20 s. DRC: 0 errors, 0 unconnected (silk
   warnings only).
 - Firmware: `app_main` now drives `PIN_PWR_HOLD` high first thing. GPIO21 still reads the
   centre button (through a Schottky: LOW ≈ 0.3 V; keep the internal pull-up on).
@@ -96,7 +97,7 @@ deactivate
 
 # (c) autoroute — FreeRouting (background; takes 1-3 min)
 rm -f qurannode.ses fr.log
-nohup java -jar tools/freerouting-1.9.0.jar -de qurannode.dsn -do qurannode.ses -mp 10 -mt 1 > fr.log 2>&1 &
+nohup java -jar tools/freerouting-1.9.0.jar -de qurannode.dsn -do qurannode.ses -mp 60 -mt 1 > fr.log 2>&1 &
 
 # (d) *** WAIT until FR fully exits AND qurannode.ses exists *** (see gotcha #1)
 #     poll: until ! pgrep -f freerouting-1.9.0 >/dev/null && [ -s qurannode.ses ]; do sleep 3; done

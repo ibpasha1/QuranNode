@@ -7,17 +7,17 @@ scripts in `../` (see `../HANDOFF.md` §2 for the pipeline).
 | File | Upload to JLCPCB as |
 |------|---------------------|
 | `qurannode_gerbers.zip` | Gerber (4-layer, 1.6 mm, **ENIG**) — bare-board fab |
-| `qurannode-cpl.csv` | CPL / pick-and-place — **81 SMT parts, all Top** |
-| `qurannode-bom-jlc.csv` | BOM — **32 lines** (v3 adds one new part number: the Alps nav switch C139794) |
+| `qurannode-cpl.csv` | CPL / pick-and-place — **83 SMT parts, all Top** |
+| `qurannode-bom-jlc.csv` | BOM — **33 lines** (v3 adds two part numbers: the Alps nav switch C139794 and a 1 MΩ C26083) |
 
 CPL frame matches the gerbers (X = board X, Y = −board Y). Rotation and origin of every
 part are solved by `../jlc_orient.py`, which fits JLCPCB's own library footprint onto our
-pads (ICs come out −90°, SOT-23 180°, connectors/module get JLCPCB's origin); all 81 lands
-fit within 0.45 mm. In JLCPCB's preview still confirm: **D1/D2 (BAT54) cathode bar** — the
-library symbol does not label its pins, so their polarity is the one thing not derived —
-and the pin-1 dots on U2–U6.
+pads (ICs come out −90°, SOT-23 180°, connectors/module get JLCPCB's origin); all 83 lands
+fit within 0.45 mm. D1/D2 (BAT54J, C86299) polarity is checked too: JLCPCB's symbol and
+footprint both put the cathode bar on pad 1, as does our netlist. In JLCPCB's preview
+still glance at the D1/D2 stripe and the pin-1 dots on U2–U6.
 
-Stock checked live against JLCPCB's assembly library on 2026-11-27: all 32 lines found
+Stock checked live against JLCPCB's assembly library on 2026-11-27: all 33 lines found
 and in stock (lowest: PCM5102A 6.1k, SKRHABE010 6.5k, MWSA0402S 6.9k, ICS-43434 9.8k,
 560 k 10k). J2 (C114218) **is** in the assembly library (11.4k).
 
@@ -36,12 +36,14 @@ of its nets, not at its IC. v3 re-places and re-routes the whole board.
 | Backlight | low-side FET on the module's LED logic pin | GPIO15 → 100 R → LED (the prototype wiring); Q1 removed |
 | Headphones | 100 R + 2.2 µF = 550 Hz high-pass into 32 Ω | DC-block caps removed (PCM5102A is ground-centred) |
 | Charge current | 1 A (1k2) | 600 mA (2 × 1k in series) |
+| Headphone detect | jack tip-switch wired straight to GPIO46: with no plug the pin rode the audio (±3 V, ~24 mA into the pin clamp, false "plug in" on peaks) | tip-switch → 100 k → GPIO46, 1 MΩ pull-up, 1 µF to GND: pin sits at ~0.3 V unplugged, 3.3 V plugged (~1.3 s to mute the speaker, 0.2 s to unmute). Firmware now follows the jack continuously (60 ms debounce), not only at clip start |
 | Nav switch | invented 6-pad land, unknown part, guessed pin order, hand-soldered | **Alps SKRHABE010 (C139794)**, land + pin functions from JLCPCB's library part, machine-placed. A/B/C/D → up/down/left/right is provisional: remap in `pin_config.h` at bring-up. Lid opening/knob need rework for the 7.5 mm body |
 
 Not changed, still open: antenna sits mid-board under the LCD (consider WROOM-1U +
-U.FL — same pads, needs its own LCSC #); GPIO46 HP_DET is high with headphones in, which
-blocks the *manual* BOOT-button download mode; J4 height under the LCD needs a
+U.FL — same pads, needs its own LCSC #); J4 height under the LCD needs a
 physical check (LCD header pin-1 side and battery JST polarity were confirmed by hand).
+(GPIO46 no longer straps high with headphones in: the 1 MΩ pull-up loses to the pin's
+reset pull-down.)
 
 ## v2 respin fixed these pinout bugs (all datasheet-verified)
 | Ref | Was | Fix |
@@ -63,7 +65,9 @@ the jack is "Standard-only"; **confirm J2 (C114218) is in JLC's *assembly* libra
 if it's LCSC-stock-only, toggle J2 back to hand-solder.
 
 ## Hand-populate (excluded from the SMT CPL/BOM — buy + solder separately)
-`J3` LCD header · `J4/J5` JST-PH — **through-hole, cannot be reflowed**.
+`J4/J5` JST-PH — **through-hole, cannot be reflowed**.
+`J3` is **bare holes, no part**: the LCD module's own 14-pin header solders straight
+into the row (the footprint carries no header body, silk is just a box round the holes).
 `SW2/SW3` RST/BOOT (E-Switch **TL3342** 6 mm land —
 hand-fit a TL3342-compatible; the in-stock TS-1187A is 5.1 mm and does not fit).
 

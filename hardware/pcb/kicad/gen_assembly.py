@@ -26,6 +26,7 @@ MAP = {
     ('1k','0402'):   ('C11702','R0402',''),
     ('100R','0402'): ('C25076','R0402',''),
     ('100k','0402'): ('C25741','R0402',''),
+    ('1M','0402'):   ('C26083','R0402',''),     # jack-detect pull-up, JLC Basic
     ('560k','0402'): ('C227139','R0402',''),   # was C118428 (no match) -- YAGEO, low stock 8k
     ('20k','0402'):  ('C25765','R0402',''),
     ('4k7','0402'):  ('C25900','R0402',''),     # was C51721 (matched 3.9k) -- fixed
@@ -67,7 +68,7 @@ MAP = {
 }
 
 # Hand-populated, EXCLUDED from the JLC assembly BOM/CPL:
-#  - J3 LCD header, J4/J5 JST: THROUGH-HOLE, cannot be reflowed.
+#  - J3: bare holes for the LCD module's own header (no part). J4/J5 JST: THROUGH-HOLE.
 #  - SW2/SW3 RST/BOOT: lid-covered recovery buttons on an E-Switch TL3342 6mm land
 #    (the in-stock TS-1187A is 5.1mm and does not fit); hand-populate a TL3342-compatible.
 # The SMD connectors (J1 USB-C, J2 uSD, J6 jack) + the module (U1) ARE machine-placed

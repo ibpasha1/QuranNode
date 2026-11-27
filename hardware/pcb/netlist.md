@@ -131,6 +131,9 @@ PSRAM are internal to the module.
 
 > Amp runs off `VSYS` (battery, up to 4.2 V) for loudness, gated by `AMP_EN`.
 > Headphone path is DAC line-out only (amp off in headphone mode — firmware logic).
+> Jack detect: tip-switch `HP_SW` → 100 k → `HP_DET` (GPIO46), 1 MΩ pull-up, 1 µF to GND.
+> Unplugged the switch sits on the audio line, so the pin only ever sees the filtered
+> level (~0.3 V); plugged it charges to 3.3 V in ~1.3 s.
 
 ## Audio IN — INMP441 (MK1)
 | Pin | Net |

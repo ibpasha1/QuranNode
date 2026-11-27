@@ -79,7 +79,12 @@ static inline int16_t sat16(int32_t v) { return v > 32767 ? 32767 : (v < -32768 
 // reads HIGH) routes to the line-out jack and mutes the amp.
 static int s_output_mode = 2;   // auto
 
-static inline bool hp_present(void) { return gpio_get_level(PIN_HP_DETECT) != 0; }
+// Debounced jack state, owned by the audio task (hp_poll). The detect pin sits behind
+// an RC filter on the board, so its edges are slow: require HP_DEBOUNCE_MS of a steady
+// level before believing a change.
+#define HP_DEBOUNCE_MS 60
+static volatile bool s_hp_in;
+static inline bool hp_present(void) { return s_hp_in; }
 static inline bool use_speaker(void) {
     if (s_output_mode == 1) return true;             // forced speaker
     if (s_output_mode == 0) return false;            // forced headphone
@@ -87,6 +92,21 @@ static inline bool use_speaker(void) {
 }
 
 static void spk(bool on) { gpio_set_level(PIN_AMP_EN, (use_speaker() && on) ? 1 : 0); }
+
+// Follow the jack while audio is running, not just when a clip starts: a plug going
+// in mid-ayah cuts the speaker, and pulling it out brings the speaker back. Called
+// from the audio task every loop.
+static void hp_poll(bool sounding)
+{
+    static bool raw_last;
+    static TickType_t since;
+    bool raw = gpio_get_level(PIN_HP_DETECT) != 0;
+    TickType_t now = xTaskGetTickCount();
+    if (raw != raw_last) { raw_last = raw; since = now; return; }
+    if (raw == s_hp_in || now - since < pdMS_TO_TICKS(HP_DEBOUNCE_MS)) return;
+    s_hp_in = raw;
+    spk(sounding);
+}
 
 // The I2S rate currently programmed into the hardware. Retune it to a stream's
 // real sample rate (disable -> reconfig clock -> enable), but only when it
@@ -193,6 +213,7 @@ static void audio_task(void *arg)
     while (1) {
         // The user's own recording (teacher "hear yourself") takes priority;
         // the scene pauses the clip first, so they never overlap.
+        hp_poll(s_playing || hal_pcm_is_playing());
         if (audio_esp32_pcm_pump()) continue;
 
         xSemaphoreTake(s_mtx, portMAX_DELAY);
@@ -389,10 +410,11 @@ void audio_esp32_init(void)
     mp3dec_init(&s_dec);
     gpio_set_direction(PIN_AMP_EN, GPIO_MODE_OUTPUT);
     // Headphone-detect input. GPIO46 defaults to the UART/strap function; reset it to a
-    // plain input and disable internal pulls (the external 100k/20k network sets levels).
+    // plain input and disable internal pulls (the external 1M/100k/1u network sets levels).
     gpio_reset_pin(PIN_HP_DETECT);
     gpio_set_direction(PIN_HP_DETECT, GPIO_MODE_INPUT);
     gpio_set_pull_mode(PIN_HP_DETECT, GPIO_FLOATING);
+    s_hp_in = gpio_get_level(PIN_HP_DETECT) != 0;
     spk(false);
 
     i2s_chan_config_t cc = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);

@@ -246,6 +246,23 @@ for (x1,y1),(x2,y2) in G.EDGES:
 lcd = pcbnew.PCB_SHAPE(board); lcd.SetShape(pcbnew.SHAPE_T_RECT)
 lcd.SetStart(V(3.9,2)); lcd.SetEnd(V(58.9,99))
 lcd.SetLayer(pcbnew.F_SilkS); lcd.SetWidth(mm(0.15)); board.Add(lcd)
+def bare_holes(fp):
+    """J3 is just a row of holes: the LCD module's own pin header solders straight in,
+    nothing is fitted on the board. Drop the library footprint's header body (3D model,
+    silk + fab drawing) and box the hole row instead. Courtyard stays (placement uses it)."""
+    # read the pad geometry first: SWIG loses its types once items are removed
+    ps = list(fp.Pads()); r = max(ps[0].GetSize().x, ps[0].GetSize().y) // 2 + mm(0.25)
+    xs = [p.GetPosition().x for p in ps]; ys = [p.GetPosition().y for p in ps]
+    x0, y0, x1, y1 = min(xs) - r, min(ys) - r, max(xs) + r, max(ys) + r
+    box = pcbnew.PCB_SHAPE(fp); box.SetShape(pcbnew.SHAPE_T_RECT)
+    box.SetStart(pcbnew.VECTOR2I(x0, y0)); box.SetEnd(pcbnew.VECTOR2I(x1, y1))
+    box.SetLayer(pcbnew.F_SilkS); box.SetWidth(mm(0.12))
+    old = [g for g in fp.GraphicalItems()
+           if g.GetClass() == "PCB_SHAPE" and g.GetLayer() in (pcbnew.F_SilkS, pcbnew.F_Fab)]
+    fp.Add(box)
+    for g in old: fp.Remove(g)
+    fp.Models().clear()
+
 # place footprints so each part's pad-array CENTRE lands on its computed position
 for ref, fp in fp_objs.items():
     fp.SetOrientationDegrees(rot_of[ref])
@@ -286,6 +303,9 @@ for layer, netname in ((pcbnew.In1_Cu,"GND"), (pcbnew.In2_Cu,"+3V3")):
 pcbnew.ZONE_FILLER(board).Fill(board.Zones())
 print("added GND (In1) + 3V3 (In2) planes")
 
+# last, after everything that walks pads (bare_holes upsets the SWIG type table)
+for ref, fp in fp_objs.items():
+    if "PinHeader_1x14" in comps[ref][1]: bare_holes(fp); break
 pcbnew.SaveBoard(OUT, board)
 print("saved", os.path.basename(OUT))
 try:
