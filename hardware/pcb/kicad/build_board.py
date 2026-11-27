@@ -76,6 +76,9 @@ for ref,(val,fpid) in comps.items():
     if fp is None: print("  !! missing fp", fpid); continue
     fp.SetReference(ref); fp.SetValue(val)
     if "PinHeader_1x14" in name: fp.SetOrientationDegrees(90)
+    # Alps SKRH tips toward its body corners: turn it 45 deg so the A corner (pad 1)
+    # points up the board and the four directions line up with the device.
+    if "SKRHABE010" in name: fp.SetOrientationDegrees(-45)
     # openings must face the board edge: at rot 0 the DM3AT card exits +y and the
     # PJ31060 barrel exits -y — both INTO the board. 180 points them outward.
     if "microSD_HC_Hirose" in name or "Jack_3.5mm_PJ31060" in name:

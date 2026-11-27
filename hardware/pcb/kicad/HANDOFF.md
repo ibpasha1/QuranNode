@@ -26,6 +26,8 @@ reconciliation). Everything is reproducible from scripts here.
 - **CPL orientation:** after exporting, run `python3 gen_assembly.py && $KPY jlc_orient.py &&
   python3 gen_assembly.py` — `jlc_orient.py` fits JLCPCB's library footprints onto the
   placed pads and writes `fab/jlc_orient.json`, which `gen_assembly.py` applies to the CPL.
+- **ESP32 pin table fixed** (was shifted by one from module pin 16): `gen_netlist.py` now
+  cross-checks it against KiCad's symbol and aborts on a mismatch.
 - FreeRouting: `-mp 60 -mt 1` (20 passes left NAV_UP/NAV_R open after the jack-detect
   parts were added), finishes in ~20 s. DRC: 0 errors, 0 unconnected (silk
   warnings only).

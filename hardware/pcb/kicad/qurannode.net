@@ -2,7 +2,7 @@
   (version "D")
   (design
     (source "gen_netlist.py")
-    (date "11/27/2026 04:01 PM")
+    (date "11/27/2026 04:25 PM")
     (tool "SKiDL (2.3.0)")
     (sheet
       (number 1)
@@ -57,7 +57,7 @@
         (field
           (name "SKiDL Tag") "Cvbus")
         (field
-          (name "SKiDL Line") "gen_netlist.py:170"))
+          (name "SKiDL Line") "gen_netlist.py:190"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -81,7 +81,7 @@
         (field
           (name "SKiDL Tag") "Cen")
         (field
-          (name "SKiDL Line") "gen_netlist.py:237"))
+          (name "SKiDL Line") "gen_netlist.py:257"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -105,7 +105,7 @@
         (field
           (name "SKiDL Tag") "Cbsns")
         (field
-          (name "SKiDL Line") "gen_netlist.py:262"))
+          (name "SKiDL Line") "gen_netlist.py:287"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -129,7 +129,7 @@
         (field
           (name "SKiDL Tag") "Ccap")
         (field
-          (name "SKiDL Line") "gen_netlist.py:268"))
+          (name "SKiDL Line") "gen_netlist.py:293"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -153,7 +153,7 @@
         (field
           (name "SKiDL Tag") "Cvneg")
         (field
-          (name "SKiDL Line") "gen_netlist.py:269"))
+          (name "SKiDL Line") "gen_netlist.py:294"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -177,7 +177,7 @@
         (field
           (name "SKiDL Tag") "Cdac1")
         (field
-          (name "SKiDL Line") "gen_netlist.py:271"))
+          (name "SKiDL Line") "gen_netlist.py:296"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -201,7 +201,7 @@
         (field
           (name "SKiDL Tag") "Cdac2")
         (field
-          (name "SKiDL Line") "gen_netlist.py:271"))
+          (name "SKiDL Line") "gen_netlist.py:296"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -225,7 +225,7 @@
         (field
           (name "SKiDL Tag") "Cdac3")
         (field
-          (name "SKiDL Line") "gen_netlist.py:271"))
+          (name "SKiDL Line") "gen_netlist.py:296"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -249,7 +249,7 @@
         (field
           (name "SKiDL Tag") "Cldoo")
         (field
-          (name "SKiDL Line") "gen_netlist.py:272"))
+          (name "SKiDL Line") "gen_netlist.py:297"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -273,7 +273,7 @@
         (field
           (name "SKiDL Tag") "Cdacbulk")
         (field
-          (name "SKiDL Line") "gen_netlist.py:273"))
+          (name "SKiDL Line") "gen_netlist.py:298"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -297,7 +297,7 @@
         (field
           (name "SKiDL Tag") "Chpdet")
         (field
-          (name "SKiDL Line") "gen_netlist.py:297"))
+          (name "SKiDL Line") "gen_netlist.py:322"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -321,7 +321,7 @@
         (field
           (name "SKiDL Tag") "Cchgin")
         (field
-          (name "SKiDL Line") "gen_netlist.py:174"))
+          (name "SKiDL Line") "gen_netlist.py:194"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -345,7 +345,7 @@
         (field
           (name "SKiDL Tag") "Campin")
         (field
-          (name "SKiDL Line") "gen_netlist.py:303"))
+          (name "SKiDL Line") "gen_netlist.py:328"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -369,7 +369,7 @@
         (field
           (name "SKiDL Tag") "Campinn")
         (field
-          (name "SKiDL Line") "gen_netlist.py:303"))
+          (name "SKiDL Line") "gen_netlist.py:328"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -393,7 +393,7 @@
         (field
           (name "SKiDL Tag") "Campvdd")
         (field
-          (name "SKiDL Line") "gen_netlist.py:308"))
+          (name "SKiDL Line") "gen_netlist.py:333"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -417,7 +417,7 @@
         (field
           (name "SKiDL Tag") "Campd")
         (field
-          (name "SKiDL Line") "gen_netlist.py:309"))
+          (name "SKiDL Line") "gen_netlist.py:334"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -441,7 +441,7 @@
         (field
           (name "SKiDL Tag") "Cmic")
         (field
-          (name "SKiDL Line") "gen_netlist.py:321"))
+          (name "SKiDL Line") "gen_netlist.py:346"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -465,7 +465,7 @@
         (field
           (name "SKiDL Tag") "Cdisp")
         (field
-          (name "SKiDL Line") "gen_netlist.py:338"))
+          (name "SKiDL Line") "gen_netlist.py:363"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -489,7 +489,7 @@
         (field
           (name "SKiDL Tag") "Csdd")
         (field
-          (name "SKiDL Line") "gen_netlist.py:343"))
+          (name "SKiDL Line") "gen_netlist.py:368"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -513,7 +513,7 @@
         (field
           (name "SKiDL Tag") "Csd")
         (field
-          (name "SKiDL Line") "gen_netlist.py:344"))
+          (name "SKiDL Line") "gen_netlist.py:369"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -537,7 +537,7 @@
         (field
           (name "SKiDL Tag") "Cchgbat")
         (field
-          (name "SKiDL Line") "gen_netlist.py:175"))
+          (name "SKiDL Line") "gen_netlist.py:195"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -561,7 +561,7 @@
         (field
           (name "SKiDL Tag") "Cvin1")
         (field
-          (name "SKiDL Line") "gen_netlist.py:222"))
+          (name "SKiDL Line") "gen_netlist.py:242"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -585,7 +585,7 @@
         (field
           (name "SKiDL Tag") "Cvin2")
         (field
-          (name "SKiDL Line") "gen_netlist.py:223"))
+          (name "SKiDL Line") "gen_netlist.py:243"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -609,7 +609,7 @@
         (field
           (name "SKiDL Tag") "Cvo1")
         (field
-          (name "SKiDL Line") "gen_netlist.py:224"))
+          (name "SKiDL Line") "gen_netlist.py:244"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -633,7 +633,7 @@
         (field
           (name "SKiDL Tag") "Cvo2")
         (field
-          (name "SKiDL Line") "gen_netlist.py:225"))
+          (name "SKiDL Line") "gen_netlist.py:245"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -657,7 +657,7 @@
         (field
           (name "SKiDL Tag") "Cesp")
         (field
-          (name "SKiDL Line") "gen_netlist.py:234"))
+          (name "SKiDL Line") "gen_netlist.py:254"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -681,7 +681,7 @@
         (field
           (name "SKiDL Tag") "Cespd")
         (field
-          (name "SKiDL Line") "gen_netlist.py:235"))
+          (name "SKiDL Line") "gen_netlist.py:255"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -753,7 +753,7 @@
         (field
           (name "SKiDL Tag") "Dchrg")
         (field
-          (name "SKiDL Line") "gen_netlist.py:185"))
+          (name "SKiDL Line") "gen_netlist.py:205"))
       (libsource
         (lib "NO_LIB")
         (part "LED"))
@@ -777,7 +777,7 @@
         (field
           (name "SKiDL Tag") "Dstby")
         (field
-          (name "SKiDL Line") "gen_netlist.py:186"))
+          (name "SKiDL Line") "gen_netlist.py:206"))
       (libsource
         (lib "NO_LIB")
         (part "LED"))
@@ -801,7 +801,7 @@
         (field
           (name "SKiDL Tag") "Fbp")
         (field
-          (name "SKiDL Line") "gen_netlist.py:314"))
+          (name "SKiDL Line") "gen_netlist.py:339"))
       (libsource
         (lib "NO_LIB")
         (part "FB"))
@@ -825,7 +825,7 @@
         (field
           (name "SKiDL Tag") "Fbn")
         (field
-          (name "SKiDL Line") "gen_netlist.py:314"))
+          (name "SKiDL Line") "gen_netlist.py:339"))
       (libsource
         (lib "NO_LIB")
         (part "FB"))
@@ -993,7 +993,7 @@
         (field
           (name "SKiDL Tag") "L1")
         (field
-          (name "SKiDL Line") "gen_netlist.py:218"))
+          (name "SKiDL Line") "gen_netlist.py:238"))
       (libsource
         (lib "NO_LIB")
         (part "L"))
@@ -1113,7 +1113,7 @@
         (field
           (name "SKiDL Tag") "Rcc1")
         (field
-          (name "SKiDL Line") "gen_netlist.py:162"))
+          (name "SKiDL Line") "gen_netlist.py:182"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1137,7 +1137,7 @@
         (field
           (name "SKiDL Tag") "Rhold")
         (field
-          (name "SKiDL Line") "gen_netlist.py:203"))
+          (name "SKiDL Line") "gen_netlist.py:223"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1161,7 +1161,7 @@
         (field
           (name "SKiDL Tag") "Rholdpd")
         (field
-          (name "SKiDL Line") "gen_netlist.py:204"))
+          (name "SKiDL Line") "gen_netlist.py:224"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1185,7 +1185,7 @@
         (field
           (name "SKiDL Tag") "Rvbuson1")
         (field
-          (name "SKiDL Line") "gen_netlist.py:210"))
+          (name "SKiDL Line") "gen_netlist.py:230"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1209,7 +1209,7 @@
         (field
           (name "SKiDL Tag") "Rvbuson2")
         (field
-          (name "SKiDL Line") "gen_netlist.py:211"))
+          (name "SKiDL Line") "gen_netlist.py:231"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1233,7 +1233,7 @@
         (field
           (name "SKiDL Tag") "Rfb1")
         (field
-          (name "SKiDL Line") "gen_netlist.py:219"))
+          (name "SKiDL Line") "gen_netlist.py:239"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1257,7 +1257,7 @@
         (field
           (name "SKiDL Tag") "Rfb2")
         (field
-          (name "SKiDL Line") "gen_netlist.py:219"))
+          (name "SKiDL Line") "gen_netlist.py:239"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1281,7 +1281,7 @@
         (field
           (name "SKiDL Tag") "Rpg")
         (field
-          (name "SKiDL Line") "gen_netlist.py:221"))
+          (name "SKiDL Line") "gen_netlist.py:241"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1305,7 +1305,7 @@
         (field
           (name "SKiDL Tag") "Ren")
         (field
-          (name "SKiDL Line") "gen_netlist.py:236"))
+          (name "SKiDL Line") "gen_netlist.py:256"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1329,7 +1329,7 @@
         (field
           (name "SKiDL Tag") "Rio0")
         (field
-          (name "SKiDL Line") "gen_netlist.py:240"))
+          (name "SKiDL Line") "gen_netlist.py:260"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1353,7 +1353,7 @@
         (field
           (name "SKiDL Tag") "Rbsns1")
         (field
-          (name "SKiDL Line") "gen_netlist.py:260"))
+          (name "SKiDL Line") "gen_netlist.py:285"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1377,7 +1377,7 @@
         (field
           (name "SKiDL Tag") "Rcc2")
         (field
-          (name "SKiDL Line") "gen_netlist.py:162"))
+          (name "SKiDL Line") "gen_netlist.py:182"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1401,7 +1401,7 @@
         (field
           (name "SKiDL Tag") "Rbsns2")
         (field
-          (name "SKiDL Line") "gen_netlist.py:261"))
+          (name "SKiDL Line") "gen_netlist.py:286"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1425,7 +1425,7 @@
         (field
           (name "SKiDL Tag") "Rxsmt")
         (field
-          (name "SKiDL Line") "gen_netlist.py:275"))
+          (name "SKiDL Line") "gen_netlist.py:300"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1449,7 +1449,7 @@
         (field
           (name "SKiDL Tag") "RolL")
         (field
-          (name "SKiDL Line") "gen_netlist.py:281"))
+          (name "SKiDL Line") "gen_netlist.py:306"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1473,7 +1473,7 @@
         (field
           (name "SKiDL Tag") "RolR")
         (field
-          (name "SKiDL Line") "gen_netlist.py:281"))
+          (name "SKiDL Line") "gen_netlist.py:306"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1497,7 +1497,7 @@
         (field
           (name "SKiDL Tag") "Rhpser")
         (field
-          (name "SKiDL Line") "gen_netlist.py:295"))
+          (name "SKiDL Line") "gen_netlist.py:320"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1521,7 +1521,7 @@
         (field
           (name "SKiDL Tag") "Rhpdet")
         (field
-          (name "SKiDL Line") "gen_netlist.py:296"))
+          (name "SKiDL Line") "gen_netlist.py:321"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1545,7 +1545,7 @@
         (field
           (name "SKiDL Tag") "Rhptip")
         (field
-          (name "SKiDL Line") "gen_netlist.py:298"))
+          (name "SKiDL Line") "gen_netlist.py:323"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1569,7 +1569,7 @@
         (field
           (name "SKiDL Tag") "RsumL")
         (field
-          (name "SKiDL Line") "gen_netlist.py:302"))
+          (name "SKiDL Line") "gen_netlist.py:327"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1593,7 +1593,7 @@
         (field
           (name "SKiDL Tag") "RsumR")
         (field
-          (name "SKiDL Line") "gen_netlist.py:302"))
+          (name "SKiDL Line") "gen_netlist.py:327"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1617,7 +1617,7 @@
         (field
           (name "SKiDL Tag") "Rampsd")
         (field
-          (name "SKiDL Line") "gen_netlist.py:312"))
+          (name "SKiDL Line") "gen_netlist.py:337"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1641,7 +1641,7 @@
         (field
           (name "SKiDL Tag") "Rprog")
         (field
-          (name "SKiDL Line") "gen_netlist.py:178"))
+          (name "SKiDL Line") "gen_netlist.py:198"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1665,7 +1665,7 @@
         (field
           (name "SKiDL Tag") "Rtsda")
         (field
-          (name "SKiDL Line") "gen_netlist.py:330"))
+          (name "SKiDL Line") "gen_netlist.py:355"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1689,7 +1689,7 @@
         (field
           (name "SKiDL Tag") "Rtscl")
         (field
-          (name "SKiDL Line") "gen_netlist.py:331"))
+          (name "SKiDL Line") "gen_netlist.py:356"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1713,7 +1713,7 @@
         (field
           (name "SKiDL Tag") "Rbl")
         (field
-          (name "SKiDL Line") "gen_netlist.py:336"))
+          (name "SKiDL Line") "gen_netlist.py:361"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1737,7 +1737,7 @@
         (field
           (name "SKiDL Tag") "Rsdcs")
         (field
-          (name "SKiDL Line") "gen_netlist.py:346"))
+          (name "SKiDL Line") "gen_netlist.py:371"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1761,7 +1761,7 @@
         (field
           (name "SKiDL Tag") "Rsdmosi")
         (field
-          (name "SKiDL Line") "gen_netlist.py:346"))
+          (name "SKiDL Line") "gen_netlist.py:371"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1785,7 +1785,7 @@
         (field
           (name "SKiDL Tag") "Rsdmiso")
         (field
-          (name "SKiDL Line") "gen_netlist.py:346"))
+          (name "SKiDL Line") "gen_netlist.py:371"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1794,6 +1794,54 @@
         (tstamps "/"))
       (component_classes)
       (tstamps "1938640b-65f3-5a3e-b9f9-39d75407460a"))
+    (comp
+      (ref "R36")
+      (value "10k")
+      (description "")
+      (footprint "Resistor_SMD:R_0402_1005Metric")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "Rsdd1")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:375"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "6d2a9b2b-14bc-5a7e-86f5-94862a1a8d72"))
+    (comp
+      (ref "R37")
+      (value "10k")
+      (description "")
+      (footprint "Resistor_SMD:R_0402_1005Metric")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "Rsdd2")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:375"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "2bd3e80f-bfa1-5485-b8d5-6133141a8620"))
     (comp
       (ref "R4")
       (value "1k")
@@ -1809,7 +1857,7 @@
         (field
           (name "SKiDL Tag") "Rprog2")
         (field
-          (name "SKiDL Line") "gen_netlist.py:178"))
+          (name "SKiDL Line") "gen_netlist.py:198"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1833,7 +1881,7 @@
         (field
           (name "SKiDL Tag") "Rtemp1")
         (field
-          (name "SKiDL Line") "gen_netlist.py:181"))
+          (name "SKiDL Line") "gen_netlist.py:201"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1857,7 +1905,7 @@
         (field
           (name "SKiDL Tag") "Rtemp2")
         (field
-          (name "SKiDL Line") "gen_netlist.py:181"))
+          (name "SKiDL Line") "gen_netlist.py:201"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1881,7 +1929,7 @@
         (field
           (name "SKiDL Tag") "Rchrg")
         (field
-          (name "SKiDL Line") "gen_netlist.py:185"))
+          (name "SKiDL Line") "gen_netlist.py:205"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1905,7 +1953,7 @@
         (field
           (name "SKiDL Tag") "Rstby")
         (field
-          (name "SKiDL Line") "gen_netlist.py:186"))
+          (name "SKiDL Line") "gen_netlist.py:206"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -1929,7 +1977,7 @@
         (field
           (name "SKiDL Tag") "Rglatch")
         (field
-          (name "SKiDL Line") "gen_netlist.py:193"))
+          (name "SKiDL Line") "gen_netlist.py:213"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -2010,6 +2058,54 @@
         (tstamps "/"))
       (component_classes)
       (tstamps "74753d39-89df-5bdf-bf67-35d12407b08d"))
+    (comp
+      (ref "TP1")
+      (value "TP_TX")
+      (description "")
+      (footprint "TestPoint:TestPoint_Pad_D1.5mm")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "TestPoint:TestPoint_Pad_D1.5mm")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "TPTX")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:62"))
+      (libsource
+        (lib "NO_LIB")
+        (part "TP_TX"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "8a3a9777-a4c9-552b-8f66-2ab08f3e1370"))
+    (comp
+      (ref "TP2")
+      (value "TP_RX")
+      (description "")
+      (footprint "TestPoint:TestPoint_Pad_D1.5mm")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "TestPoint:TestPoint_Pad_D1.5mm")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "TPRX")
+        (field
+          (name "SKiDL Line") "gen_netlist.py:62"))
+      (libsource
+        (lib "NO_LIB")
+        (part "TP_RX"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "755ac855-c91b-5edc-9fb7-ca90c98bd4f1"))
     (comp
       (ref "U1")
       (value "ESP32-S3-WROOM-1")
@@ -2264,6 +2360,14 @@
         (pin "2")
         (pintype "PASSIVE"))
       (node
+        (ref "R36")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "R37")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
         (ref "U1")
         (pin "2")
         (pintype "POWER-IN"))
@@ -2345,6 +2449,30 @@
         (pintype "OUTPUT")))
     (net
       (code 6)
+      (name "DBG_RX")
+      (class "Default")
+      (node
+        (ref "TP2")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "U1")
+        (pin "36")
+        (pintype "BIDIRECTIONAL")))
+    (net
+      (code 7)
+      (name "DBG_TX")
+      (class "Default")
+      (node
+        (ref "TP1")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "U1")
+        (pin "37")
+        (pintype "BIDIRECTIONAL")))
+    (net
+      (code 8)
       (name "DISP_BL")
       (class "Default")
       (node
@@ -2356,7 +2484,7 @@
         (pin "8")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 7)
+      (code 9)
       (name "DISP_CLK")
       (class "Default")
       (node
@@ -2365,10 +2493,10 @@
         (pintype "INPUT"))
       (node
         (ref "U1")
-        (pin "21")
+        (pin "20")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 8)
+      (code 10)
       (name "DISP_CS")
       (class "Default")
       (node
@@ -2377,10 +2505,10 @@
         (pintype "INPUT"))
       (node
         (ref "U1")
-        (pin "19")
+        (pin "18")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 9)
+      (code 11)
       (name "DISP_DC")
       (class "Default")
       (node
@@ -2389,10 +2517,10 @@
         (pintype "INPUT"))
       (node
         (ref "U1")
-        (pin "22")
+        (pin "21")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 10)
+      (code 12)
       (name "DISP_MOSI")
       (class "Default")
       (node
@@ -2401,10 +2529,10 @@
         (pintype "INPUT"))
       (node
         (ref "U1")
-        (pin "20")
+        (pin "19")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 11)
+      (code 13)
       (name "DISP_RST")
       (class "Default")
       (node
@@ -2417,10 +2545,10 @@
         (pintype "INPUT"))
       (node
         (ref "U1")
-        (pin "23")
+        (pin "22")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 12)
+      (code 14)
       (name "EN")
       (class "Default")
       (node
@@ -2440,7 +2568,7 @@
         (pin "3")
         (pintype "INPUT")))
     (net
-      (code 13)
+      (code 15)
       (name "GND")
       (class "Default")
       (node
@@ -2665,7 +2793,7 @@
         (pintype "POWER-IN"))
       (node
         (ref "U1")
-        (pin "16")
+        (pin "40")
         (pintype "POWER-IN"))
       (node
         (ref "U1")
@@ -2728,7 +2856,7 @@
         (pin "2")
         (pintype "POWER-IN")))
     (net
-      (code 14)
+      (code 16)
       (name "HOLD_G")
       (class "Default")
       (node
@@ -2744,7 +2872,7 @@
         (pin "1")
         (pintype "PASSIVE")))
     (net
-      (code 15)
+      (code 17)
       (name "HP_DET")
       (class "Default")
       (node
@@ -2761,10 +2889,10 @@
         (pintype "PASSIVE"))
       (node
         (ref "U1")
-        (pin "17")
+        (pin "16")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 16)
+      (code 18)
       (name "HP_L")
       (class "Default")
       (node
@@ -2780,7 +2908,7 @@
         (pin "1")
         (pintype "PASSIVE")))
     (net
-      (code 17)
+      (code 19)
       (name "HP_R")
       (class "Default")
       (node
@@ -2792,7 +2920,7 @@
         (pin "2")
         (pintype "PASSIVE")))
     (net
-      (code 18)
+      (code 20)
       (name "HP_SW")
       (class "Default")
       (node
@@ -2804,7 +2932,7 @@
         (pin "1")
         (pintype "PASSIVE")))
     (net
-      (code 19)
+      (code 21)
       (name "I2S_BCK")
       (class "Default")
       (node
@@ -2816,7 +2944,7 @@
         (pin "13")
         (pintype "INPUT")))
     (net
-      (code 20)
+      (code 22)
       (name "I2S_DATA")
       (class "Default")
       (node
@@ -2828,7 +2956,7 @@
         (pin "14")
         (pintype "INPUT")))
     (net
-      (code 21)
+      (code 23)
       (name "I2S_WS")
       (class "Default")
       (node
@@ -2840,7 +2968,7 @@
         (pin "15")
         (pintype "INPUT")))
     (net
-      (code 22)
+      (code 24)
       (name "IO0")
       (class "Default")
       (node
@@ -2853,10 +2981,10 @@
         (pintype "PASSIVE"))
       (node
         (ref "U1")
-        (pin "28")
+        (pin "27")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 23)
+      (code 25)
       (name "LCD_LED")
       (class "Default")
       (node
@@ -2868,7 +2996,7 @@
         (pin "2")
         (pintype "PASSIVE")))
     (net
-      (code 24)
+      (code 26)
       (name "MIC_SCK")
       (class "Default")
       (node
@@ -2880,7 +3008,7 @@
         (pin "7")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 25)
+      (code 27)
       (name "MIC_SD")
       (class "Default")
       (node
@@ -2889,10 +3017,10 @@
         (pintype "OUTPUT"))
       (node
         (ref "U1")
-        (pin "18")
+        (pin "17")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 26)
+      (code 28)
       (name "MIC_WS")
       (class "Default")
       (node
@@ -2904,7 +3032,7 @@
         (pin "12")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 27)
+      (code 29)
       (name "N$1")
       (class "Default")
       (node
@@ -2916,7 +3044,7 @@
         (pin "1")
         (pintype "PASSIVE")))
     (net
-      (code 28)
+      (code 30)
       (name "N$10")
       (class "Default")
       (node
@@ -2932,7 +3060,7 @@
         (pin "3")
         (pintype "INPUT")))
     (net
-      (code 29)
+      (code 31)
       (name "N$12")
       (class "Default")
       (node
@@ -2944,7 +3072,7 @@
         (pin "2")
         (pintype "PASSIVE")))
     (net
-      (code 30)
+      (code 32)
       (name "N$13")
       (class "Default")
       (node
@@ -2956,7 +3084,7 @@
         (pin "4")
         (pintype "PASSIVE")))
     (net
-      (code 31)
+      (code 33)
       (name "N$14")
       (class "Default")
       (node
@@ -2968,7 +3096,7 @@
         (pin "5")
         (pintype "PASSIVE")))
     (net
-      (code 32)
+      (code 34)
       (name "N$15")
       (class "Default")
       (node
@@ -2980,7 +3108,7 @@
         (pin "18")
         (pintype "PASSIVE")))
     (net
-      (code 33)
+      (code 35)
       (name "N$16")
       (class "Default")
       (node
@@ -2992,7 +3120,7 @@
         (pin "17")
         (pintype "INPUT")))
     (net
-      (code 34)
+      (code 36)
       (name "N$17")
       (class "Default")
       (node
@@ -3004,7 +3132,7 @@
         (pin "3")
         (pintype "INPUT")))
     (net
-      (code 35)
+      (code 37)
       (name "N$18")
       (class "Default")
       (node
@@ -3016,7 +3144,7 @@
         (pin "4")
         (pintype "INPUT")))
     (net
-      (code 36)
+      (code 38)
       (name "N$19")
       (class "Default")
       (node
@@ -3028,7 +3156,7 @@
         (pin "5")
         (pintype "OUTPUT")))
     (net
-      (code 37)
+      (code 39)
       (name "N$2")
       (class "Default")
       (node
@@ -3040,7 +3168,7 @@
         (pin "1")
         (pintype "PASSIVE")))
     (net
-      (code 38)
+      (code 40)
       (name "N$20")
       (class "Default")
       (node
@@ -3052,7 +3180,7 @@
         (pin "8")
         (pintype "OUTPUT")))
     (net
-      (code 39)
+      (code 41)
       (name "N$3")
       (class "Default")
       (node
@@ -3064,7 +3192,7 @@
         (pin "2")
         (pintype "PASSIVE")))
     (net
-      (code 40)
+      (code 42)
       (name "N$4")
       (class "Default")
       (node
@@ -3076,7 +3204,7 @@
         (pin "1")
         (pintype "PASSIVE")))
     (net
-      (code 41)
+      (code 43)
       (name "N$5")
       (class "Default")
       (node
@@ -3092,7 +3220,7 @@
         (pin "1")
         (pintype "INPUT")))
     (net
-      (code 42)
+      (code 44)
       (name "N$6")
       (class "Default")
       (node
@@ -3104,7 +3232,7 @@
         (pin "1")
         (pintype "PASSIVE")))
     (net
-      (code 43)
+      (code 45)
       (name "N$7")
       (class "Default")
       (node
@@ -3116,7 +3244,7 @@
         (pin "1")
         (pintype "PASSIVE")))
     (net
-      (code 44)
+      (code 46)
       (name "N$8")
       (class "Default")
       (node
@@ -3132,7 +3260,7 @@
         (pin "9")
         (pintype "PASSIVE")))
     (net
-      (code 45)
+      (code 47)
       (name "N$9")
       (class "Default")
       (node
@@ -3148,7 +3276,7 @@
         (pin "7")
         (pintype "PASSIVE")))
     (net
-      (code 46)
+      (code 48)
       (name "NAV_DN")
       (class "Default")
       (node
@@ -3157,10 +3285,10 @@
         (pintype "PASSIVE"))
       (node
         (ref "U1")
-        (pin "33")
+        (pin "32")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 47)
+      (code 49)
       (name "NAV_L")
       (class "Default")
       (node
@@ -3169,10 +3297,10 @@
         (pintype "PASSIVE"))
       (node
         (ref "U1")
-        (pin "32")
+        (pin "31")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 48)
+      (code 50)
       (name "NAV_MID")
       (class "Default")
       (node
@@ -3188,7 +3316,7 @@
         (pin "2")
         (pintype "PASSIVE")))
     (net
-      (code 49)
+      (code 51)
       (name "NAV_R")
       (class "Default")
       (node
@@ -3197,10 +3325,10 @@
         (pintype "PASSIVE"))
       (node
         (ref "U1")
-        (pin "25")
+        (pin "24")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 50)
+      (code 52)
       (name "NAV_SNS")
       (class "Default")
       (node
@@ -3209,10 +3337,10 @@
         (pintype "PASSIVE"))
       (node
         (ref "U1")
-        (pin "24")
+        (pin "23")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 51)
+      (code 53)
       (name "NAV_UP")
       (class "Default")
       (node
@@ -3221,10 +3349,10 @@
         (pintype "PASSIVE"))
       (node
         (ref "U1")
-        (pin "34")
+        (pin "33")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 52)
+      (code 54)
       (name "OUTL")
       (class "Default")
       (node
@@ -3240,7 +3368,7 @@
         (pin "6")
         (pintype "OUTPUT")))
     (net
-      (code 53)
+      (code 55)
       (name "OUTR")
       (class "Default")
       (node
@@ -3256,7 +3384,7 @@
         (pin "7")
         (pintype "OUTPUT")))
     (net
-      (code 54)
+      (code 56)
       (name "PG")
       (class "Default")
       (node
@@ -3268,7 +3396,7 @@
         (pin "14")
         (pintype "OUTPUT")))
     (net
-      (code 55)
+      (code 57)
       (name "PWR_G")
       (class "Default")
       (node
@@ -3292,7 +3420,7 @@
         (pin "2")
         (pintype "PASSIVE")))
     (net
-      (code 56)
+      (code 58)
       (name "PWR_HOLD")
       (class "Default")
       (node
@@ -3301,10 +3429,10 @@
         (pintype "PASSIVE"))
       (node
         (ref "U1")
-        (pin "26")
+        (pin "25")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 57)
+      (code 59)
       (name "SD_CLK")
       (class "Default")
       (node
@@ -3313,10 +3441,10 @@
         (pintype "INPUT"))
       (node
         (ref "U1")
-        (pin "36")
+        (pin "35")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 58)
+      (code 60)
       (name "SD_CS")
       (class "Default")
       (node
@@ -3329,10 +3457,34 @@
         (pintype "PASSIVE"))
       (node
         (ref "U1")
-        (pin "40")
+        (pin "39")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 59)
+      (code 61)
+      (name "SD_D1")
+      (class "Default")
+      (node
+        (ref "J2")
+        (pin "8")
+        (pintype "BIDIRECTIONAL"))
+      (node
+        (ref "R36")
+        (pin "1")
+        (pintype "PASSIVE")))
+    (net
+      (code 62)
+      (name "SD_D2")
+      (class "Default")
+      (node
+        (ref "J2")
+        (pin "1")
+        (pintype "BIDIRECTIONAL"))
+      (node
+        (ref "R37")
+        (pin "1")
+        (pintype "PASSIVE")))
+    (net
+      (code 63)
       (name "SD_MISO")
       (class "Default")
       (node
@@ -3345,10 +3497,10 @@
         (pintype "PASSIVE"))
       (node
         (ref "U1")
-        (pin "35")
+        (pin "34")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 60)
+      (code 64)
       (name "SD_MOSI")
       (class "Default")
       (node
@@ -3361,10 +3513,10 @@
         (pintype "PASSIVE"))
       (node
         (ref "U1")
-        (pin "39")
+        (pin "38")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 61)
+      (code 65)
       (name "SPK_N")
       (class "Default")
       (node
@@ -3376,7 +3528,7 @@
         (pin "2")
         (pintype "PASSIVE")))
     (net
-      (code 62)
+      (code 66)
       (name "SPK_P")
       (class "Default")
       (node
@@ -3388,7 +3540,7 @@
         (pin "1")
         (pintype "PASSIVE")))
     (net
-      (code 63)
+      (code 67)
       (name "TOUCH_SCL")
       (class "Default")
       (node
@@ -3404,7 +3556,7 @@
         (pin "10")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 64)
+      (code 68)
       (name "TOUCH_SDA")
       (class "Default")
       (node
@@ -3420,7 +3572,7 @@
         (pin "9")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 65)
+      (code 69)
       (name "USB_DM")
       (class "Default")
       (node
@@ -3444,7 +3596,7 @@
         (pin "4")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 66)
+      (code 70)
       (name "USB_DP")
       (class "Default")
       (node
@@ -3468,7 +3620,7 @@
         (pin "6")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 67)
+      (code 71)
       (name "VBAT")
       (class "Default")
       (node
@@ -3492,7 +3644,7 @@
         (pin "5")
         (pintype "POWER-IN")))
     (net
-      (code 68)
+      (code 72)
       (name "VBAT_SENSE")
       (class "Default")
       (node
@@ -3512,7 +3664,7 @@
         (pin "15")
         (pintype "BIDIRECTIONAL")))
     (net
-      (code 69)
+      (code 73)
       (name "VBUS")
       (class "Default")
       (node
@@ -3568,7 +3720,7 @@
         (pin "5")
         (pintype "POWER-IN")))
     (net
-      (code 70)
+      (code 74)
       (name "VBUS_ON")
       (class "Default")
       (node
@@ -3584,7 +3736,7 @@
         (pin "1")
         (pintype "PASSIVE")))
     (net
-      (code 71)
+      (code 75)
       (name "VSYS")
       (class "Default")
       (node

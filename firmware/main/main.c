@@ -25,6 +25,8 @@
 #include "font.h"
 #include "pin_config.h"
 
+void power_esp32_latch(void);   // hal/esp32/power_esp32.c
+
 static const char *TAG = "QURANNODE";
 
 // Bump this string to prove an OTA landed: the new value appears in the boot log
@@ -135,8 +137,7 @@ void app_main(void)
     // Soft-latch power: latch Q_PWR on before anything else so the user can let go
     // of the centre button (custom mainboard; on the devkit GPIO48 is just the RGB
     // LED's data line, so this is harmless there). Drive LOW to power off.
-    gpio_set_direction(PIN_PWR_HOLD, GPIO_MODE_OUTPUT);
-    gpio_set_level(PIN_PWR_HOLD, 1);
+    power_esp32_latch();
 
     // Reset reason: 1=POWERON 3=SW 4=PANIC 5/6/7=watchdog 9=BROWNOUT. If pressing
     // a button "reboots" the screen, this shows up as 9 (power) or 4 (crash).

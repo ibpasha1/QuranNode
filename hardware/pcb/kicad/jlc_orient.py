@@ -44,8 +44,10 @@ def lib_part(lcsc):
         if f[0] == "PAD": pads.append((f[8], (float(f[2]) - ox) * k, -(float(f[3]) - oy) * k))
     return pads
 
+ANGLES = range(0, 360, 45)        # 45s: the nav switch sits diagonally
+
 def rot(p, th):
-    c, s = round(math.cos(math.radians(th))), round(math.sin(math.radians(th)))
+    c, s = round(math.cos(math.radians(th)), 9), round(math.sin(math.radians(th)), 9)
     return (p[0] * c - p[1] * s, p[0] * s + p[1] * c)
 
 def fit(E, B):
@@ -55,7 +57,7 @@ def fit(E, B):
     best = None
     if len(common) >= 2:                                   # match by pad number
         e = {n: (x, y) for n, x, y in E}; b = {n: (x, y) for n, x, y in B}
-        for th in (0, 90, 180, 270):
+        for th in ANGLES:
             re = {n: rot(e[n], th) for n in common}
             tx = sum(b[n][0] - re[n][0] for n in common) / len(common)
             ty = sum(b[n][1] - re[n][1] for n in common) / len(common)
@@ -63,7 +65,7 @@ def fit(E, B):
             if best is None or err < best[0]: best = (err, th, tx, ty)
         if best[0] <= MAXFIT: return best
         best = None      # numbers disagree (uSD: detect/shield pads numbered differently)
-    for th in (0, 90, 180, 270):                           # geometric: nearest-pad fit
+    for th in ANGLES:                           # geometric: nearest-pad fit
         re = [rot((x, y), th) for _, x, y in E]
         for ex, ey in re:
             for _, bx, by in B:

@@ -75,5 +75,7 @@
 // --- Soft-latch power hold. Press-and-hold the centre D-pad (PIN_SW_MID) turns on
 //     Q_PWR (P-FET) via hardware; drive PIN_PWR_HOLD HIGH *as early as possible* in
 //     boot to latch power on so the user can release the button. Drive it LOW to
-//     power the device off in software. (Replaces the mechanical on/off switch.) ---
+//     power the device off in software. (Replaces the mechanical on/off switch.)
+//     Handled in hal/esp32/power_esp32.c: hold centre 2 s = off (deep sleep while USB
+//     is plugged in, since USB holds the latch on); held from boot for 4 s = recovery. ---
 #define PIN_PWR_HOLD        48   // -> Q_HOLD gate; HIGH = stay on, LOW = shut down

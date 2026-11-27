@@ -20,6 +20,8 @@
 #include "driver/uart.h"
 #include "driver/usb_serial_jtag.h"
 #include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "esp_log.h"
 #include "nvs_flash.h"
 
@@ -36,6 +38,10 @@ static const char *TAG = "HAL";
 
 // Implemented in audio_esp32.c (I2S + MP3 decode).
 void audio_esp32_init(void);
+// Implemented in power_esp32.c (soft-latch power, battery gauge).
+void power_esp32_init(void);
+void power_esp32_tick(void);
+void power_esp32_off(void);
 
 uint32_t plat_millis(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
 
@@ -130,6 +136,10 @@ static const NavKey NAV_KEYS[] = {
 };
 #define NAV_N ((int)(sizeof(NAV_KEYS) / sizeof(NAV_KEYS[0])))
 #define LONG_PRESS_MS 500
+// Keep holding the centre past BACK and the device switches off.
+#define POWER_OFF_MS 2000
+// Centre held this long from boot = recovery (see hal_recovery_requested).
+#define RECOVERY_HOLD_MS 4000
 // Hold-to-scroll: after holding a direction REPEAT_DELAY_MS, auto-repeat starting
 // at REPEAT_START_MS and accelerating to REPEAT_MIN_MS (fast-scroll long lists).
 #define REPEAT_DELAY_MS 350
@@ -143,6 +153,10 @@ static int      s_nav_reps[NAV_N];   // repeats this hold (acceleration)
 static bool s_center_down;
 static uint32_t s_center_t0;
 static bool s_center_long_sent;
+// On the mainboard the centre button is also the power button, so it is still
+// down when we boot. Ignore it until it has been released once, or that power-on
+// press would read as BACK and then as power-off.
+static bool s_center_armed;
 
 static void input_init(void)
 {
@@ -184,8 +198,17 @@ static bool poll_nav(InputEvent *out)
         if (!down) s_nav_down[i] = false;
     }
 
-    // Center: short press = SELECT (on release), long hold = BACK (while held).
+    power_esp32_tick();
+
+    // Center: short press = SELECT (on release), long hold = BACK (while held),
+    // keep holding = power off.
     bool cdown = gpio_get_level(PIN_SW_MID) == 0;
+    if (!s_center_armed) {
+        if (!cdown) s_center_armed = true;
+        return false;
+    }
+    if (cdown && s_center_down && plat_millis() - s_center_t0 >= POWER_OFF_MS)
+        power_esp32_off();                            // does not return
     if (cdown && !s_center_down) {
         s_center_down = true; s_center_t0 = plat_millis(); s_center_long_sent = false;
     } else if (cdown && s_center_down && !s_center_long_sent &&
@@ -283,11 +306,17 @@ static void serial_pump(void)
     if (n > 0) parse_bytes(b, n);
 }
 
-// Recovery trigger: 5-way center held at boot. input_init() has already set up
-// PIN_SW_MID as input w/ pull-up (active-low), so held == level 0.
+// Recovery trigger: 5-way center held at boot AND kept held for RECOVERY_HOLD_MS.
+// A plain "held at boot" is not enough: on the mainboard the centre button is the
+// power button, so it is always down when we start. input_init() has already set
+// up PIN_SW_MID as input w/ pull-up (active-low), so held == level 0.
 bool hal_recovery_requested(void)
 {
-    return gpio_get_level(PIN_SW_MID) == 0;
+    for (int ms = 0; ms < RECOVERY_HOLD_MS; ms += 20) {
+        if (gpio_get_level(PIN_SW_MID) != 0) return false;
+        vTaskDelay(pdMS_TO_TICKS(20));
+    }
+    return true;
 }
 
 // -------------------------------------------------------------------------
@@ -329,6 +358,7 @@ bool qn_hal_init(void)
     display_mgr_set_brightness(90);
     input_init();
     serial_init();
+    power_esp32_init();
     audio_esp32_init();   // I2S + MP3 decode (defined in audio_esp32.c)
     ESP_LOGI(TAG, "Al-Fatihah bundled in flash — reader + audio work without SD");
     ESP_LOGI(TAG, "HAL ready (480x320 ST7796S; input: serial keys + 5-way; SD + I2S)");
@@ -337,7 +367,7 @@ bool qn_hal_init(void)
     return true;
 }
 
-void hal_shutdown(void) {}
+void hal_shutdown(void) { power_esp32_off(); }
 bool hal_running(void) { return true; }
 
 void hal_display_push(const uint16_t *fb)

@@ -24,7 +24,7 @@ n = {name: Net(name) for name in [
     "DISP_CS","DISP_MOSI","DISP_CLK","DISP_DC","DISP_RST","DISP_BL","LCD_LED",
     "TOUCH_SDA","TOUCH_SCL","SD_CS","SD_MOSI","SD_CLK","SD_MISO",
     "NAV_UP","NAV_DN","NAV_L","NAV_R","NAV_MID","NAV_SNS","AMP_EN",
-    "OUTL","OUTR","AIN","SPK_P","SPK_N","HP_L","HP_R","HP_DET","HP_SW",
+    "OUTL","OUTR","AIN","SPK_P","SPK_N","HP_L","HP_R","HP_DET","HP_SW","SD_D1","SD_D2","DBG_TX","DBG_RX",
     "EN","IO0","CHG_CHRG","CHG_STBY","PG","VBAT_SENSE",
     "PWR_G","PWR_HOLD","HOLD_G","VBUS_ON",
 ]}
@@ -61,17 +61,35 @@ def ic(name, ref, fp, pins, tag):
     for num, pname, func in pins: p += Pin(num=num, name=pname, func=func)
     return p(tag=tag)
 
-# ESP32-S3-WROOM-1  (standard Espressif module numbering; 41=thermal GND pad)
+# ESP32-S3-WROOM-1 -- VERIFIED pin-for-pin against KiCad's RF_Module:ESP32-S3-WROOM-1
+# symbol AND JLCPCB's library part C2913202 (they agree). 14 left / 12 bottom / 14 right:
+# pin 16 is IO46 and pin 40 is GND. (Until 2026-11-27 this table had a spurious GND at
+# pin 16, which shifted IO46..IO1 by one pin -- every signal from there on was routed
+# to the wrong GPIO, with SD_CS on a ground pin. 41 = thermal GND pad.)
 esp = ic("ESP32-S3-WROOM-1","U","RF_Module:ESP32-S3-WROOM-1",[
     ("1","GND",PWR),("2","3V3",PWR),("3","EN",INP),("4","IO4",BI),("5","IO5",BI),
     ("6","IO6",BI),("7","IO7",BI),("8","IO15",BI),("9","IO16",BI),("10","IO17",BI),
     ("11","IO18",BI),("12","IO8",BI),("13","IO19",BI),("14","IO20",BI),("15","IO3",BI),
-    ("16","GND",PWR),("17","IO46",BI),("18","IO9",BI),("19","IO10",BI),("20","IO11",BI),
-    ("21","IO12",BI),("22","IO13",BI),("23","IO14",BI),("24","IO21",BI),("25","IO47",BI),
-    ("26","IO48",BI),("27","IO45",BI),("28","IO0",BI),("29","IO35",BI),("30","IO36",BI),
-    ("31","IO37",BI),("32","IO38",BI),("33","IO39",BI),("34","IO40",BI),("35","IO41",BI),
-    ("36","IO42",BI),("37","RXD0",BI),("38","TXD0",BI),("39","IO2",BI),("40","IO1",BI),
+    ("16","IO46",BI),("17","IO9",BI),("18","IO10",BI),("19","IO11",BI),("20","IO12",BI),
+    ("21","IO13",BI),("22","IO14",BI),("23","IO21",BI),("24","IO47",BI),("25","IO48",BI),
+    ("26","IO45",BI),("27","IO0",BI),("28","IO35",BI),("29","IO36",BI),("30","IO37",BI),
+    ("31","IO38",BI),("32","IO39",BI),("33","IO40",BI),("34","IO41",BI),("35","IO42",BI),
+    ("36","RXD0",BI),("37","TXD0",BI),("38","IO2",BI),("39","IO1",BI),("40","GND",PWR),
     ("41","GND",PWR)], "ESP32")
+
+def check_module_pins():
+    """Fail loudly if the table above drifts from KiCad's own symbol (when installed)."""
+    import glob, re, os, sys
+    lib = glob.glob(os.path.expanduser("~/Applications/KiCad.app/Contents/SharedSupport/symbols/RF_Module.kicad_sym")) + \
+          glob.glob("/Applications/KiCad/KiCad.app/Contents/SharedSupport/symbols/RF_Module.kicad_sym")
+    if not lib: print("  (KiCad symbols not found: ESP32 pin table NOT cross-checked)"); return
+    t = open(lib[0]).read(); i = t.index('(symbol "ESP32-S3-WROOM-1"'); j = t.find('\n\t(symbol "', i + 10)
+    ref = {num: {"USB_D-": "IO19", "USB_D+": "IO20"}.get(nm, nm)
+           for nm, num in re.findall(r'\(pin \w+ \w+.*?\(name "([^"]*)".*?\(number "([^"]+)"', t[i:j], re.S)}
+    bad = [(str(pn.num), pn.name, ref.get(str(pn.num))) for pn in esp.pins if ref.get(str(pn.num)) != pn.name]
+    if bad: sys.exit(f"ESP32 pin table disagrees with KiCad's symbol: {bad}")
+    print(f"ESP32 pin table matches KiCad's symbol ({len(ref)} pins)")
+check_module_pins()
 
 # PCM5102A TSSOP-20 (PW) -- datasheet SLAS859C p5 VERIFIED (was reversed: 19/20 pins wrong).
 # pins 1-10 down the left, 11-20 up the right. pin3 CPGND named "GND" (ties to GND plane).
@@ -140,8 +158,10 @@ hp  = ic("TRS_3.5","J","Connector_Audio:Jack_3.5mm_PJ31060-I_Horizontal",[
     ("S","GND",PWR),("T","L",PAS),("R1","R",PAS),("R2","NC2",PAS),("TN","TN",PAS),("R1N","R1N",PAS)], "HP")
 # Alps SKRHABE010 4-direction + centre-push SMD switch (LCSC C139794, machine-placed).
 # Pin functions + land pattern are JLCPCB's own library part for C139794. CENTRE (2) and
-# COMMON (5) matter -- the centre press is the power button. Which of A/B/C/D is
-# physically up/down/left/right depends on mounting: remap in pin_config.h at bring-up.
+# COMMON (5) matter -- the centre press is the power button. The stem tips toward the
+# body CORNERS (each direction's terminal exits at its corner), so the part is mounted
+# rotated 45 deg (build_board.py) with the A corner pointing up: A=up, B=down, C=left,
+# D=right. Confirm at bring-up; a wrong guess is a remap in pin_config.h.
 navsw = ic("SKRHABE010","SW","qurannode:SW_Alps_SKRHABE010",[
     ("1","A",PAS),("2","CEN",PAS),("3","C",PAS),("4","D",PAS),("5","COM",PAS),("6","B",PAS),
     ("7","FR1",PAS),("8","FR2",PAS)], "NAV")
@@ -230,15 +250,21 @@ near(Rfb1,reg,3); near(Rfb2,reg,3); near(Rpg,reg,14)
 
 # ==================================================================== MCU
 esp["3V3"]+=V3; esp["EN"]+=n["EN"]
-for g in ("1","16","41"): esp[g]+=GND
+for g in ("1","40","41"): esp[g]+=GND
 Cbulk=C8(value="22u",tag="Cesp"); Cbulk[1]+=V3; Cbulk[2]+=GND
 Cdec=C4(value="100n",tag="Cespd"); Cdec[1]+=V3; Cdec[2]+=GND
 Ren=R(value="10k",tag="Ren"); Ren[1]+=V3; Ren[2]+=n["EN"]
 Cen=C4(value="1u",tag="Cen"); Cen[1]+=n["EN"]; Cen[2]+=GND
 near(Cdec,esp,2); near(Cbulk,esp,2); near(Cen,esp,3); near(Ren,esp,3)
 rstsw["1"]+=n["EN"]; rstsw["2"]+=GND
-Rio0=R(value="10k",tag="Rio0"); Rio0[1]+=V3; Rio0[2]+=n["IO0"]; esp["IO0"]+=n["IO0"]; near(Rio0,esp,28)
+Rio0=R(value="10k",tag="Rio0"); Rio0[1]+=V3; Rio0[2]+=n["IO0"]; esp["IO0"]+=n["IO0"]; near(Rio0,esp,27)
 bootsw["1"]+=n["IO0"]; bootsw["2"]+=GND
+# UART0 on bare test pads: the only way in if USB ever fails to enumerate (ROM log,
+# esptool over a 3V3 USB-serial dongle together with the RST/BOOT buttons).
+tptx = ic("TP_TX","TP","TestPoint:TestPoint_Pad_D1.5mm",[("1","1",PAS)],"TPTX")
+tprx = ic("TP_RX","TP","TestPoint:TestPoint_Pad_D1.5mm",[("1","1",PAS)],"TPRX")
+esp["TXD0"]+=n["DBG_TX"]; tptx["1"]+=n["DBG_TX"]; near(tptx,esp,37)
+esp["RXD0"]+=n["DBG_RX"]; tprx["1"]+=n["DBG_RX"]; near(tprx,esp,36)
 # USB
 esp["IO19"]+=n["USB_DM"]; esp["IO20"]+=n["USB_DP"]
 # I2S out / mic / SPI / touch / SD / nav / amp -- by GPIO
@@ -250,9 +276,8 @@ esp["IO16"]+=n["TOUCH_SDA"]; esp["IO17"]+=n["TOUCH_SCL"]
 esp["IO1"]+=n["SD_CS"]; esp["IO2"]+=n["SD_MOSI"]; esp["IO42"]+=n["SD_CLK"]; esp["IO41"]+=n["SD_MISO"]
 esp["IO40"]+=n["NAV_UP"]; esp["IO39"]+=n["NAV_DN"]; esp["IO38"]+=n["NAV_L"]
 esp["IO47"]+=n["NAV_R"]; esp["IO21"]+=n["NAV_SNS"]; esp["IO18"]+=n["AMP_EN"]
-# Headphone-detect on GPIO46 (module pin 17, far from the SD-bus corner so it doesn't
-# congest the microSD escape). GPIO46 is a strapping pin but is IGNORED in normal boot
-# (GPIO0 high); we flash over USB, not UART, and it's resistor-pulled (100k), not driven.
+# Headphone-detect on GPIO46 (module pin 16). GPIO46 is a strapping pin; the detect
+# network's 1M pull-up loses to its reset pull-down, so it straps LOW (see AUDIO OUT).
 esp["IO46"]+=n["HP_DET"]
 # battery voltage sense: VSYS -> 100k/100k divider -> GPIO3 (ADC1_CH2) + 100nF filter.
 # Reads VBAT/2 when the device is on; scale x2 in firmware. GPIO3 is a strapping pin.
@@ -344,6 +369,10 @@ Csdd=C4(value="100n",tag="Csdd"); Csdd[1]+=V3; Csdd[2]+=GND; near(Csdd,sd,4)
 Csd=C8(value="10u",tag="Csd"); Csd[1]+=V3; Csd[2]+=GND; near(Csd,sd,4)
 for name,tg,pad in [("SD_CS","Rsdcs",2),("SD_MOSI","Rsdmosi",3),("SD_MISO","Rsdmiso",7)]:
     rr=R(value="10k",tag=tg); rr[1]+=n[name]; rr[2]+=V3; near(rr,sd,pad)
+# DAT1/DAT2 are unused in SPI mode but must not float (card-side inputs; some cards
+# misbehave or draw extra current): pull both up.
+for pin,name,tg,pad in [("DAT1","SD_D1","Rsdd1",8),("DAT2","SD_D2","Rsdd2",1)]:
+    rr=R(value="10k",tag=tg); sd[pin]+=n[name]; rr[1]+=n[name]; rr[2]+=V3; near(rr,sd,pad)
 
 # ==================================================================== NAV
 navsw["A"]+=n["NAV_UP"]; navsw["B"]+=n["NAV_DN"]; navsw["C"]+=n["NAV_L"]

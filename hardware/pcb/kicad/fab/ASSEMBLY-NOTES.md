@@ -7,12 +7,12 @@ scripts in `../` (see `../HANDOFF.md` §2 for the pipeline).
 | File | Upload to JLCPCB as |
 |------|---------------------|
 | `qurannode_gerbers.zip` | Gerber (4-layer, 1.6 mm, **ENIG**) — bare-board fab |
-| `qurannode-cpl.csv` | CPL / pick-and-place — **83 SMT parts, all Top** |
+| `qurannode-cpl.csv` | CPL / pick-and-place — **85 SMT parts, all Top** |
 | `qurannode-bom-jlc.csv` | BOM — **33 lines** (v3 adds two part numbers: the Alps nav switch C139794 and a 1 MΩ C26083) |
 
 CPL frame matches the gerbers (X = board X, Y = −board Y). Rotation and origin of every
 part are solved by `../jlc_orient.py`, which fits JLCPCB's own library footprint onto our
-pads (ICs come out −90°, SOT-23 180°, connectors/module get JLCPCB's origin); all 83 lands
+pads (ICs come out −90°, SOT-23 180°, connectors/module get JLCPCB's origin); all 85 lands
 fit within 0.45 mm. D1/D2 (BAT54J, C86299) polarity is checked too: JLCPCB's symbol and
 footprint both put the cathode bar on pad 1, as does our netlist. In JLCPCB's preview
 still glance at the D1/D2 stripe and the pin-1 dots on U2–U6.
@@ -37,11 +37,16 @@ of its nets, not at its IC. v3 re-places and re-routes the whole board.
 | Headphones | 100 R + 2.2 µF = 550 Hz high-pass into 32 Ω | DC-block caps removed (PCM5102A is ground-centred) |
 | Charge current | 1 A (1k2) | 600 mA (2 × 1k in series) |
 | Headphone detect | jack tip-switch wired straight to GPIO46: with no plug the pin rode the audio (±3 V, ~24 mA into the pin clamp, false "plug in" on peaks) | tip-switch → 100 k → GPIO46, 1 MΩ pull-up, 1 µF to GND: pin sits at ~0.3 V unplugged, 3.3 V plugged (~1.3 s to mute the speaker, 0.2 s to unmute). Firmware now follows the jack continuously (60 ms debounce), not only at clip start |
-| Nav switch | invented 6-pad land, unknown part, guessed pin order, hand-soldered | **Alps SKRHABE010 (C139794)**, land + pin functions from JLCPCB's library part, machine-placed. A/B/C/D → up/down/left/right is provisional: remap in `pin_config.h` at bring-up. Lid opening/knob need rework for the 7.5 mm body |
+| **ESP32 pin table** | `gen_netlist.py` had a spurious GND at module pin 16, shifting IO46…IO1 by one pin: every signal from pin 16 on (display, SD, nav, I2S mic, BOOT, power-hold…) was on the wrong GPIO, SD_CS sat on a ground pin, PSRAM pins were driven. Present since the first board commit; every earlier "nets match the netlist" check passed because the netlist itself was wrong | table corrected and cross-checked against KiCad's `RF_Module:ESP32-S3-WROOM-1` symbol **and** JLCPCB's C2913202 part; `gen_netlist.py` now refuses to run if the table and the KiCad symbol disagree. All 34 module connections re-verified on the routed board against `pin_config.h` |
+| microSD | DAT1/DAT2 floating | 10 k pull-ups on both |
+| Debug access | none besides USB | UART0 TX/RX on bare 1.5 mm test pads (TP1/TP2, beside the module) |
+| Nav switch | invented 6-pad land, unknown part, guessed pin order, hand-soldered | **Alps SKRHABE010 (C139794)**, land + pin functions from JLCPCB's library part, machine-placed. The stem tips toward the body corners, so the part is mounted at 45° (CPL rotation 315) with the A corner up: A/B/C/D = up/down/left/right, to confirm at bring-up (a wrong guess is a remap in `pin_config.h`). Lid opening/knob need rework for the 7.5 mm body |
 
 Not changed, still open: antenna sits mid-board under the LCD (consider WROOM-1U +
 U.FL — same pads, needs its own LCSC #); J4 height under the LCD needs a
 physical check (LCD header pin-1 side and battery JST polarity were confirmed by hand).
+The jack (J6) pad functions come from KiCad's PJ31060-I footprint; JLCPCB's part only
+numbers its pins, so buzz out tip / tip-switch on a real C2939583 at bring-up.
 (GPIO46 no longer straps high with headphones in: the 1 MΩ pull-up loses to the pin's
 reset pull-down.)
 

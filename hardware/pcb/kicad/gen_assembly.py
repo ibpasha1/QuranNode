@@ -122,7 +122,7 @@ for b in blocks(src,'footprint'):
     if not ref or at is None: continue
     if '(attr through_hole' in b: THT.add(ref)
     lib=lid.split(':')[-1]
-    if ref in EXCLUDE:
+    if ref in EXCLUDE or ref.startswith('TP'):     # TP* = bare test pads, no part
         excluded.append((ref,val,lib,at)); continue
     parts.append((ref,val,lib,at))
 
