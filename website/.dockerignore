@@ -1,0 +1,16 @@
+node_modules
+.next
+.git
+.gitignore
+.data
+data
+*.local
+.env
+.env.*
+!.env.example
+npm-debug.log*
+Dockerfile
+.dockerignore
+.DS_Store
+README.md
+DEPLOYMENT.md

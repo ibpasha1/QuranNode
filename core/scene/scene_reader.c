@@ -17,6 +17,7 @@
 #include "canvas.h"
 #include "plat.h"
 #include <stdio.h>
+#include <math.h>
 #include <stdbool.h>
 #include <string.h>
 
@@ -29,16 +30,23 @@ static int    s_bm_toast = 0;    // frames remaining on the "Bookmarked" confirm
 #define s_player g_player   // the reader drives the shared transport
 
 // Vertical scroll for ayat taller than the screen (~43% of ayat at Large).
-// While playing, the view follows the recited word; while paused, Up/Down drive
-// s_manual_scroll. s_scroll is the eased, currently-applied offset (px from the
-// ayah's top); s_scroll_key detects an ayah change so the scroll resets.
+// The view follows the highlighted word — the reciter's while playing, the
+// paused reading cursor while stopped. s_scroll is the eased, currently-applied
+// offset (px from the ayah's top); s_scroll_key detects an ayah change so it resets.
 static float  s_scroll = 0.f;
-static int    s_manual_scroll = 0;
+static uint32_t s_frame_ms = 16;   // last frame's duration, for the scroll ease
 static bool   s_was_playing = false; // prev frame's play state, to catch pause
 static int    s_scroll_key = -1;
-static bool   s_overflow = false;   // set by on_render, read by on_input
-static int    s_max_scroll = 0;     // set by on_render, read by on_input
-#define SCROLL_STEP 60              // px per Up/Down press while paused
+// Paused reading cursor: the word the dpad is parked on when audio is off. Left/
+// Right walk it through the words (RTL, so Left = forward), Up/Down jump ayah;
+// the view follows it just like it follows the reciter's word during playback.
+static int    s_cursor_word = 0;
+
+// Where BACK returns to — the screen that opened the reader (surah list, khatm,
+// home resume...). A launcher sets it via scene_set_return() before switching
+// here; we latch it in on_enter so it survives the reader<->loop round trip
+// (which re-enters the reader WITHOUT a pending return). Defaults to HOME.
+static SceneID s_back = SCENE_HOME;
 
 // Height of the opaque transport panel (above the keybar).
 #define FOOT_H 28
@@ -80,6 +88,12 @@ static const char *reciter_name(const char *id)
 static void on_enter(void)
 {
     ensure_pack();
+    s_cursor_word = 0;   // park the reading cursor at the first word
+    // Latch where BACK should return to, but ONLY when a launcher set one — a
+    // re-entry from the loop editor carries no pending return, so we keep the
+    // original origin (surah list / khatm / home) rather than resetting to HOME.
+    SceneID r = scene_take_return();
+    if (r != SCENE_COUNT) s_back = r;
     // Ensure a clip is loaded, but don't disturb a loop the loop editor started.
     if (!s_player.clip)
         player_load(&s_player, s_player.surah, s_player.ayah);
@@ -93,6 +107,7 @@ static void save_resume(void)
 static void on_tick(uint32_t dt_ms)
 {
     player_update(&s_player);
+    s_frame_ms = dt_ms;
 
     // Reading credit. An ayah counts once it has been on screen long enough to
     // plausibly have been read, or once its recitation played through — the
@@ -147,16 +162,26 @@ static const color_t TAJWEED_PAL[] = {
 // carry — the recitation clips start at the ayah's own first word.
 #define BASMALA_WORDS 4
 
-// Map the reciter's timing word index onto the drawn glyph words. They line up
-// 1:1 for most ayat, but the drawn ayah 1 has the basmala prefix the timing
+// Map the reciter's timing segment index onto the drawn glyph words. They line
+// up 1:1 for most ayat, but the drawn ayah 1 has the basmala prefix the timing
 // lacks (so the highlight would otherwise sit 4 words too early, on the
-// basmala, while the audio recites the actual ayah), and ~12% of ayat split
-// words differently. Returns -1 only when there's nothing to show yet.
+// basmala, while the audio recites the actual ayah), and in ~11% of ayat the
+// reciter repeats a phrase or a word has no segment. Returns -1 only when
+// there's nothing to show yet.
 static int hl_word(int surah, int ayah, int active_word)
 {
     if (active_word < 0) return -1;
     int tw = timing_word_count(&s_player.timing, ayah);
     if (tw <= 0) return -1;
+    // The timing table knows which word each segment recites: use it. This is
+    // exact where the count-based guesses below are not — it follows the
+    // reciter back when a phrase is repeated and skips words with no segment.
+    int w = timing_segment_word(&s_player.timing, ayah, active_word);
+    if (w >= 0) {
+        int n = qdb_word_count(surah, ayah);
+        if (ayah == 1 && surah != 1 && surah != 9) w += BASMALA_WORDS;
+        if (n > 0 && w < n) return w;
+    }
     if (qdb_words_agree(surah, ayah, tw)) return active_word;   // splits line up 1:1
     int dw = qdb_word_count(surah, ayah);
     if (dw <= 0) return -1;
@@ -229,7 +254,7 @@ static void on_render(Canvas *c)
     ensure_pack();
 
     if (!s_pack_ok) {
-        font_draw_string_centered(c, CANVAS_HEIGHT / 2 - 4, &font_small,
+        ui_text_centered(c, CANVAS_HEIGHT / 2 - 4, &ui_font_body,
                                   "No glyph pack. Run tools/shape_quran.py", THEME_DIM);
         theme_hint(c, "M0: build assets/packs/reader_lg.qgp");
         return;
@@ -251,9 +276,9 @@ static void on_render(Canvas *c)
     // Current ayah, centered in the main band; prev/next dimmed around it.
     AyahGlyphs cur;
     if (!glyphpack_get(&s_pack, surah, ayah, &cur)) {
-        font_draw_string_centered(c, CANVAS_HEIGHT / 2 - 12, &font_small,
+        ui_text_centered(c, CANVAS_HEIGHT / 2 - 12, &ui_font_body,
                                   "This ayah isn't on the SD card", THEME_DIM);
-        font_draw_string_centered(c, CANVAS_HEIGHT / 2 + 6, &font_tiny,
+        ui_text_centered(c, CANVAS_HEIGHT / 2 + 6, &ui_font_cap,
                                   "Copy the repo's sdcard/ to the card", THEME_DIM);
         theme_hint(c, "<> ayah    BACK home");
         return;
@@ -271,34 +296,41 @@ static void on_render(Canvas *c)
         int band_top = 26, band_bot = foot_y - 4;
         int view_h = foot_y - band_top;          // full height the panel leaves us
         bool overflow = (cur.h > view_h);
+        int max_scroll = overflow ? (cur.h - view_h) : 0;
 
         // Reset the scroll whenever the focused ayah changes.
         int ayah_key = (surah << 16) | (ayah & 0xffff);
         if (s_scroll_key != ayah_key) {
-            s_scroll_key = ayah_key; s_scroll = 0.f; s_manual_scroll = 0;
+            s_scroll_key = ayah_key; s_scroll = 0.f;
         }
-        s_overflow = overflow;
-        s_max_scroll = overflow ? (cur.h - view_h) : 0;
 
-        // On pause, freeze the scroll where the follow left it rather than
-        // snapping to the (stale) manual baseline — otherwise the ayah jerks
-        // up on pause and eases back down on resume. Seeding s_manual_scroll
-        // from the current offset also lets Up/Down continue from here.
+        // On pause, seed the reading cursor at the word the reciter reached, so
+        // the highlight (and the word-walk) picks up from there instead of
+        // snapping back to the ayah's first word.
         if (s_was_playing && !s_player.playing) {
-            int m = (int)(s_scroll + 0.5f);
-            if (m < 0) m = 0;
-            if (m > s_max_scroll) m = s_max_scroll;
-            s_manual_scroll = m;
+            int aw = hl_word(surah, ayah, s_player.active_word);
+            if (aw >= 0) s_cursor_word = aw;
         }
         s_was_playing = s_player.playing;
+
+        // Highlighted word: the reciter's while playing, the manual reading
+        // cursor while paused (the dpad walks it; the view follows it).
+        int hlw;
+        if (s_player.playing) {
+            hlw = hl_word(surah, ayah, s_player.active_word);
+        } else {
+            if (s_cursor_word < 0) s_cursor_word = 0;
+            if (s_cursor_word >= cur.n_words)
+                s_cursor_word = cur.n_words > 0 ? cur.n_words - 1 : 0;
+            hlw = s_cursor_word;
+        }
 
         if (!overflow) {
             // Fits: center in the band, clamped so it can't ride under the header.
             int cur_top = band_top + (band_bot - band_top - cur.h) / 2;
             if (cur_top < band_top) cur_top = band_top;
             // Focused ayah: tajweed-colored when enabled.
-            draw_ayah(c, surah, ayah, cur_top, THEME_TEXT,
-                      hl_word(surah, ayah, s_player.active_word), g_prefs.tajweed);
+            draw_ayah(c, surah, ayah, cur_top, THEME_TEXT, hlw, g_prefs.tajweed);
 
             // At large font sizes there's no room for context — focus ayah only.
             if (!prefs_font_is_large()) {
@@ -317,26 +349,28 @@ static void on_render(Canvas *c)
                     draw_ayah(c, surah, ayah + 1, cur_top + cur.h + 14, THEME_DIM, -1, tj);
             }
         } else {
-            // Taller than the screen: scroll it. While playing, keep the recited
-            // word ~42% down the view (karaoke follow); while paused, honour the
-            // manual Up/Down scroll. No context ayat in this mode.
+            // Taller than the screen: scroll it, following the highlighted word
+            // (reciter's while playing, reading cursor while paused) ~42% down the
+            // view. Holds position when there's no word. No context ayat here.
             int target;
             AtWordBox b;
-            int hlw = hl_word(surah, ayah, s_player.active_word);
-            if (s_player.playing) {
-                if (hlw >= 0 && ayah_word_box(&cur, hlw, &b))
-                    target = (b.y + b.h / 2) - (int)(view_h * 0.42f);
-                else
-                    target = (int)s_scroll;   // hold between words / at ayah end
-            } else {
-                target = s_manual_scroll;
-            }
+            if (hlw >= 0 && ayah_word_box(&cur, hlw, &b))
+                target = (b.y + b.h / 2) - (int)(view_h * 0.42f);
+            else
+                target = (int)s_scroll;   // hold between words / at ayah end
             if (target < 0) target = 0;
-            if (target > s_max_scroll) target = s_max_scroll;
+            if (target > max_scroll) target = max_scroll;
             // Ease toward the target so the follow-scroll glides, not jumps.
+            // The ease runs on elapsed time, not frames: every scrolling frame
+            // repaints the whole band (a slow full-screen push on the device),
+            // and a per-frame ease stretched the glide — and the sluggish word
+            // highlight that comes with it — to over a second. This settles in
+            // ~0.25s at any frame rate (and matches the old feel at 60fps).
             float d = (float)target - s_scroll; if (d < 0) d = -d;
+            uint32_t dt = s_frame_ms > 200 ? 200 : s_frame_ms;
             if (d < 0.75f) s_scroll = (float)target;
-            else           s_scroll += ((float)target - s_scroll) * 0.25f;
+            else           s_scroll += ((float)target - s_scroll) *
+                                       (1.f - expf(-(float)dt / 58.f));
 
             int top = band_top - (int)(s_scroll + 0.5f);
             draw_ayah(c, surah, ayah, top, THEME_TEXT, hlw, g_prefs.tajweed);
@@ -349,7 +383,7 @@ static void on_render(Canvas *c)
 
             // Slim scrollbar on the right edge: how far through the ayah we are.
             int thumb_h = view_h * view_h / cur.h; if (thumb_h < 12) thumb_h = 12;
-            int thumb_y = band_top + (int)((view_h - thumb_h) * (s_scroll / s_max_scroll));
+            int thumb_y = band_top + (int)((view_h - thumb_h) * (s_scroll / max_scroll));
             canvas_rect_fill(c, CANVAS_WIDTH - 3, band_top, 2, view_h, THEME_GRID);
             canvas_rect_fill(c, CANVAS_WIDTH - 3, thumb_y, 2, thumb_h, THEME_ACCENT);
         }
@@ -366,9 +400,9 @@ static void on_render(Canvas *c)
 
     char tb[12];
     mmss(pos, tb, sizeof(tb));
-    font_draw_string(c, 12, foot_y + 17, &font_tiny, tb, THEME_DIM);
+    ui_text(c, 12, foot_y + 17, &ui_font_cap, tb, THEME_DIM);
     mmss(len, tb, sizeof(tb));
-    font_draw_string_right(c, CANVAS_WIDTH - 12, foot_y + 17, &font_tiny, tb, THEME_DIM);
+    ui_text_right(c, CANVAS_WIDTH - 12, foot_y + 17, &ui_font_cap, tb, THEME_DIM);
 
     char foot[64];
     if (s_player.loop.active) {
@@ -382,23 +416,23 @@ static void on_render(Canvas *c)
         snprintf(foot, sizeof(foot), "LOOP %d:%d-%d x%d sec %s %.2fx",
                  s_player.surah, s_player.loop.start_ayah, s_player.loop.end_ayah,
                  s_player.loop.each_reps, sec, s_player.rate);
-        font_draw_string_centered(c, foot_y + 17, &font_tiny, foot, THEME_BADGE);
+        ui_text_centered(c, foot_y + 17, &ui_font_cap, foot, THEME_BADGE);
     } else {
         snprintf(foot, sizeof(foot), "%s %s  %.2fx",
                  s_player.playing ? ">" : "||",
                  reciter_name(s_player.reciter),
                  s_player.rate);
-        font_draw_string_centered(c, foot_y + 17, &font_tiny, foot,
+        ui_text_centered(c, foot_y + 17, &ui_font_cap, foot,
                                   s_player.playing ? THEME_TEXT : THEME_LABEL);
     }
 
     // "Bookmarked" toast: small chip floating above the transport panel.
     if (s_bm_toast > 0) {
-        int tw = font_string_width(&font_tiny, "Bookmarked") + 16;
+        int tw = ui_text_width(&ui_font_cap, "Bookmarked") + 16;
         int tx = (CANVAS_WIDTH - tw) / 2, ty = foot_y - 20;
         canvas_rect_fill(c, tx, ty, tw, 14, THEME_PANEL);
         canvas_rect(c, tx, ty, tw, 14, THEME_ACTIVE);
-        font_draw_string_centered(c, ty + 4, &font_tiny, "Bookmarked", THEME_ACTIVE);
+        ui_text_centered(c, ty + 4, &ui_font_cap, "Bookmarked", THEME_ACTIVE);
     }
 
     // Live keybar: the chips track the transport state, so the guide always
@@ -410,7 +444,7 @@ static void on_render(Canvas *c)
             { "MD", "EDIT LOOP", 1, { INPUT_BTN_MODE } },
             { "<>", "EXIT", 4, { INPUT_NAV_LEFT, INPUT_NAV_RIGHT,
                                  INPUT_NAV_UP, INPUT_NAV_DOWN } },
-            { "BK", "HOME", 2, { INPUT_BTN_BACK, INPUT_BTN_MENU } },
+            { "BK", "BACK", 2, { INPUT_BTN_BACK, INPUT_BTN_MENU } },
         };
         theme_keybar(c, chips, 4);
     } else if (s_player.playing) {
@@ -419,20 +453,62 @@ static void on_render(Canvas *c)
               { INPUT_NAV_SELECT, INPUT_ENC_PUSH, INPUT_BTN_PLAY } },
             { "<>", "SPEED", 2, { INPUT_ENC_CW, INPUT_ENC_CCW } },
             { "MD", "LOOP", 1, { INPUT_BTN_MODE } },
-            { "BK", "HOME", 2, { INPUT_BTN_BACK, INPUT_BTN_MENU } },
+            { "BK", "BACK", 2, { INPUT_BTN_BACK, INPUT_BTN_MENU } },
         };
         theme_keybar(c, chips, 4);
     } else {
-        KeyChip chips[4] = {
+        KeyChip chips[5] = {
             { "OK", "PLAY", 3,
               { INPUT_NAV_SELECT, INPUT_ENC_PUSH, INPUT_BTN_PLAY } },
-            { "<>", "AYAH", 4, { INPUT_ENC_CW, INPUT_ENC_CCW,
-                                 INPUT_NAV_LEFT, INPUT_NAV_RIGHT } },
+            { "<>", "WORD", 2, { INPUT_NAV_LEFT, INPUT_NAV_RIGHT } },
+            { "^v", "AYAH", 4, { INPUT_NAV_UP, INPUT_NAV_DOWN,
+                                 INPUT_ENC_CW, INPUT_ENC_CCW } },
             { "KB", "MARK", 1, { INPUT_BTN_BOOKMARK } },
-            { "BK", "HOME", 2, { INPUT_BTN_BACK, INPUT_BTN_MENU } },
+            { "BK", "BACK", 2, { INPUT_BTN_BACK, INPUT_BTN_MENU } },
         };
-        theme_keybar(c, chips, 4);
+        theme_keybar(c, chips, 5);
     }
+}
+
+// Drawn word count for an ayah (includes the basmala prefix on ayah 1, so it
+// matches the highlight's drawn-word space). Falls back to the DB count when the
+// pack isn't the current surah's (e.g. just after crossing a surah boundary).
+static int drawn_nwords(int surah, int ayah)
+{
+    AyahGlyphs g;
+    if (s_pack_ok && s_pack_surah == surah && glyphpack_get(&s_pack, surah, ayah, &g))
+        return g.n_words > 0 ? g.n_words : 1;
+    int n = qdb_word_count(surah, ayah);
+    return n > 0 ? n : 1;
+}
+
+// Paused reading cursor. RTL, so "left" advances forward through the words;
+// stepping off either end rolls into the adjacent ayah.
+static void cursor_fwd(void)   // LEFT
+{
+    if (s_cursor_word + 1 < drawn_nwords(s_player.surah, s_player.ayah)) {
+        s_cursor_word++;
+        return;
+    }
+    int a = s_player.ayah;
+    player_next_ayah(&s_player);
+    if (s_player.ayah != a) s_cursor_word = 0;   // rolled into the next ayah
+}
+static void cursor_back(void)  // RIGHT
+{
+    if (s_cursor_word > 0) { s_cursor_word--; return; }
+    int a = s_player.ayah;
+    player_prev_ayah(&s_player);
+    if (s_player.ayah != a)
+        s_cursor_word = drawn_nwords(s_player.surah, s_player.ayah) - 1;
+}
+// Jump a whole ayah (Up/Down and the encoder while paused), parking the cursor
+// at the new ayah's first word.
+static void cursor_ayah(int dir)
+{
+    int a = s_player.ayah;
+    if (dir > 0) player_next_ayah(&s_player); else player_prev_ayah(&s_player);
+    if (s_player.ayah != a) s_cursor_word = 0;
 }
 
 static void on_input(InputEvent e)
@@ -444,38 +520,37 @@ static void on_input(InputEvent e)
         player_toggle(&s_player);
         break;
 
-    // Encoder: speed while playing, ayah navigation while paused.
+    // Encoder: speed while playing, ayah jump while paused.
     case INPUT_ENC_CW:
         if (s_player.playing) player_nudge_rate(&s_player, +1);
-        else player_next_ayah(&s_player);
+        else cursor_ayah(+1);
         break;
     case INPUT_ENC_CCW:
         if (s_player.playing) player_nudge_rate(&s_player, -1);
-        else player_prev_ayah(&s_player);
+        else cursor_ayah(-1);
         break;
 
-    // Left/Right always move between ayat. Up/Down scroll a too-tall ayah while
-    // paused (see on_render); otherwise they also move between ayat.
-    case INPUT_NAV_RIGHT:
-        player_next_ayah(&s_player);
-        break;
+    // Paused: Left/Right walk the reading cursor word-by-word (RTL: Left =
+    // forward), Up/Down jump ayah. While playing they keep moving between ayat.
     case INPUT_NAV_LEFT:
-        player_prev_ayah(&s_player);
+        if (s_player.playing) player_prev_ayah(&s_player);
+        else cursor_fwd();
+        break;
+    case INPUT_NAV_RIGHT:
+        if (s_player.playing) player_next_ayah(&s_player);
+        else cursor_back();
         break;
     case INPUT_NAV_DOWN:
-        if (!s_player.playing && s_overflow) {
-            s_manual_scroll += SCROLL_STEP;
-            if (s_manual_scroll > s_max_scroll) s_manual_scroll = s_max_scroll;
-        } else player_next_ayah(&s_player);
+        if (s_player.playing) player_next_ayah(&s_player);
+        else cursor_ayah(+1);
         break;
     case INPUT_NAV_UP:
-        if (!s_player.playing && s_overflow) {
-            s_manual_scroll -= SCROLL_STEP;
-            if (s_manual_scroll < 0) s_manual_scroll = 0;
-        } else player_prev_ayah(&s_player);
+        if (s_player.playing) player_prev_ayah(&s_player);
+        else cursor_ayah(-1);
         break;
 
     case INPUT_BTN_MODE:
+        scene_set_return(SCENE_READER);   // loop's BACK returns to the reader
         scene_switch(SCENE_LOOP);
         break;
 
@@ -487,7 +562,7 @@ static void on_input(InputEvent e)
     case INPUT_BTN_BACK:
     case INPUT_BTN_MENU:
         player_pause(&s_player);
-        scene_switch(SCENE_HOME);
+        scene_switch(s_back);   // back to whoever opened the reader, not always HOME
         break;
     default: break;
     }

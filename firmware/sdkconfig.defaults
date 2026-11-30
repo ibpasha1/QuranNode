@@ -22,6 +22,10 @@ CONFIG_SPIRAM_MODE_OCT=y
 CONFIG_SPIRAM_SPEED_80M=y
 CONFIG_SPIRAM_USE_MALLOC=y
 CONFIG_SPIRAM_IGNORE_NOTFOUND=y
+# Let Wi-Fi/LWIP take their buffers from PSRAM instead of the tight internal
+# DRAM (fixes "wifi: malloc buffer fail / actual 7 rx buffers", which starved
+# the SoftAP of association/DHCP buffers during onboarding).
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
 
 # Runtime. Big main-task stack: the app loop runs Arabic rendering AND the
 # on-demand MP3 decode (minimp3) on this task, which the default 8KB can't hold.

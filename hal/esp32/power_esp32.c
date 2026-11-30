@@ -44,6 +44,16 @@ static bool s_bat_ok;          // divider found at boot
 static int  s_bat_mv;          // last reading, 0 = unknown
 static int  s_bat_low_run;
 
+// Plugged-in inference (no VBUS pin): a cell on its own only discharges, so a
+// voltage rising or sitting at the full-charge plateau means a cable is in.
+#define PLUG_FULL_MV   4150    // CV plateau / just-charged: treat as plugged
+#define PLUG_FLOOR_MV  4050    // below this AND falling: on battery
+#define PLUG_TREND_MV    12    // mV change over the window that counts as a trend
+#define PLUG_WINDOW      15    // samples per trend window (~30 s at BAT_SAMPLE_MS)
+static bool s_plugged;
+static int  s_ref_mv;          // smoothed voltage captured at the window start
+static int  s_ref_run;         // samples since that capture
+
 // Keep PIN_PWR_HOLD high across a software reset. esp_restart() runs this.
 static void hold_through_restart(void) { gpio_hold_en(PIN_PWR_HOLD); }
 
@@ -90,6 +100,21 @@ void power_esp32_init(void)
 
 int power_esp32_battery_mv(void) { return s_bat_ok ? s_bat_mv : 0; }
 
+// --- Portable HAL power interface (hal/hal.h) -----------------------------
+int hal_power_battery_mv(void) { return s_bat_ok ? s_bat_mv : 0; }
+
+int hal_power_battery_pct(void)
+{
+    if (!s_bat_ok || s_bat_mv <= 0) return -1;
+    // Coarse linear SoC over the usable Li-ion band (3300 mV empty cutoff ->
+    // 4150 mV full). Good enough for a glanceable dock indicator.
+    if (s_bat_mv >= PLUG_FULL_MV) return 100;
+    if (s_bat_mv <= BAT_LOW_MV)   return 0;
+    return (s_bat_mv - BAT_LOW_MV) * 100 / (PLUG_FULL_MV - BAT_LOW_MV);
+}
+
+bool hal_power_is_plugged(void) { return s_bat_ok ? s_plugged : false; }
+
 // "Off". On battery, dropping the latch kills the rail the moment the centre
 // button is released (the button itself holds Q_PWR on while pressed). If we are
 // still running after that, USB is holding the latch: deep-sleep until the centre
@@ -125,6 +150,20 @@ void power_esp32_tick(void)
     if (mv < 0) return;
     mv = (int)(mv * BAT_ADC_DIVIDER);
     s_bat_mv = s_bat_mv ? (s_bat_mv * 3 + mv) / 4 : mv;
+
+    // Plugged-in inference off the smoothed voltage. The full-charge plateau is
+    // an immediate "plugged"; otherwise compare against a reference captured a
+    // window ago so slow charge/discharge trends resolve with built-in hysteresis.
+    if (s_ref_mv == 0) s_ref_mv = s_bat_mv;
+    if (s_bat_mv >= PLUG_FULL_MV) s_plugged = true;
+    if (++s_ref_run >= PLUG_WINDOW) {
+        int trend = s_bat_mv - s_ref_mv;
+        if (trend >= PLUG_TREND_MV)                                  s_plugged = true;
+        else if (s_bat_mv < PLUG_FLOOR_MV && trend <= -PLUG_TREND_MV) s_plugged = false;
+        // A steady reading in the PLUG_FLOOR..PLUG_FULL band keeps the last state.
+        s_ref_mv = s_bat_mv;
+        s_ref_run = 0;
+    }
 
     if (mv > BAT_SANE_MIN_MV && mv < BAT_LOW_MV) {
         if (++s_bat_low_run >= BAT_LOW_SAMPLES) {

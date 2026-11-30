@@ -24,6 +24,7 @@ void player_init(Player *p, const char *reciter)
     p->active_word = -1;
     p->rate = 1.0f;
     p->autoplay_next = true;
+    p->prefetch_ayah = 0;
 }
 
 static void open_clip(Player *p)
@@ -36,6 +37,28 @@ static void open_clip(Player *p)
     hal_audio_set_rate(p->clip, p->rate);
     p->active_word = -1;
     p->played_max_ms = 0;
+    p->prefetch_ayah = 0;   // recompute the prefetch target for this new clip
+}
+
+// The ayah that will play when the current clip ends — mirrors the transition
+// logic in loop_on_ayah_end() / player_update()'s autoplay branch so we can
+// warm the next clip's bytes into RAM ahead of time. 0 = nothing to prefetch
+// (end of range, or a loop that's about to finish).
+static int predicted_next_ayah(const Player *p)
+{
+    if (p->loop.active) {
+        if (p->loop_each_i + 1 < p->loop.each_reps) return p->ayah;   // repeats
+        int next = p->ayah + 1;
+        if (next > p->loop.end_ayah) {                                // range wrap
+            if (p->loop.section_reps == 0 ||
+                p->loop_section_i + 1 < p->loop.section_reps)
+                return p->loop.start_ayah;
+            return 0;                                                 // loop ends
+        }
+        return next;
+    }
+    if (p->autoplay_next && p->ayah < p->ayah_max) return p->ayah + 1;
+    return 0;
 }
 
 void player_load(Player *p, int surah, int ayah)
@@ -66,6 +89,19 @@ void player_pause(Player *p)
 {
     if (p->clip) hal_audio_pause(p->clip);
     p->playing = false;
+    p->in_pause = false;   // a held/queued start must not fire after a pause
+}
+
+// Start the freshly opened clip on the NEXT player_update, not now. The scene
+// renders in between, and the first frame of a new ayah is the expensive one:
+// its glyph blobs come off the SD card and the whole screen is repushed. If
+// the audio is already running through that, the highlight starts every ayah
+// behind the reciter. Holding one update lets the ayah reach the screen first.
+static void play_after_frame(Player *p)
+{
+    p->playing = true;
+    p->in_pause = true;
+    p->pause_until = plat_millis();
 }
 
 void player_toggle(Player *p)
@@ -81,7 +117,7 @@ static void goto_ayah(Player *p, int ayah, bool keep_playing)
     if (ayah == p->ayah) return;
     p->ayah = ayah;
     open_clip(p);
-    if (keep_playing) player_play(p);
+    if (keep_playing) play_after_frame(p);
 }
 
 void player_next_ayah(Player *p) { player_stop_loop(p); goto_ayah(p, p->ayah + 1, p->playing); }
@@ -130,7 +166,7 @@ static void queue_ayah(Player *p, int ayah)
         p->in_pause = true;
         p->pause_until = plat_millis() + p->loop.pause_ms;
     } else {
-        player_play(p);
+        play_after_frame(p);
     }
 }
 
@@ -165,6 +201,7 @@ void player_update(Player *p)
     // Inter-clip pause: hold until the deadline, then start the queued clip.
     if (p->in_pause) {
         p->active_word = -1;
+        p->hl_prev_ms = 0;   // resume with a fresh frame-interval baseline
         if (plat_millis() >= p->pause_until) {
             p->in_pause = false;
             player_play(p);
@@ -175,13 +212,45 @@ void player_update(Player *p)
     uint32_t pos = hal_audio_pos_ms(p->clip);
     if (pos > p->played_max_ms) p->played_max_ms = pos;
     if (p->timing_ok) {
-        // pos_ms leads the sound actually leaving the speaker by the output
-        // buffer depth (SDL device buffer / I2S DMA). Roll the highlight back
-        // by that latency so it tracks what's HEARD, not what's queued —
-        // otherwise the word lights up slightly before the reciter says it.
+        uint32_t now = plat_millis();
+        // The word we pick now isn't visible until this frame is rendered and
+        // pushed to the panel — tens of ms over SPI on the device, and it grows
+        // with how much is drawn as the ayah follow-scrolls. Left uncorrected
+        // the highlight lags the reciter by that pipeline delay, and the lag
+        // wanders across the ayah with render cost. The frame interval is a
+        // self-calibrating proxy for that delay (large on a push-bound device,
+        // ~nil in the fast sim loop). Predicting forward by a WHOLE frame made
+        // the highlight lead the reciter, so aim for the middle of the interval
+        // this word is on screen: half the measured frame.
+        uint32_t frame_dt = (p->hl_prev_ms && now > p->hl_prev_ms)
+                                ? now - p->hl_prev_ms : 0;
+        if (frame_dt > 100) frame_dt = 100;   // guard a stall / post-pause first frame
+        frame_dt /= 2;
+        p->hl_prev_ms = now;
+
+        // pos_ms also leads the sound actually leaving the speaker by the output
+        // buffer depth (SDL device buffer / I2S DMA). Roll back by that latency
+        // so the baseline tracks what's HEARD, not what's queued, then roll
+        // forward by the display pipeline so the pixels land on the right word.
         uint32_t lat = hal_audio_latency_ms(p->clip);
-        uint32_t hpos = pos > lat ? pos - lat : 0;
-        p->active_word = timing_active_word(&p->timing, p->ayah, hpos);
+        int64_t hpos = (int64_t)pos - (int64_t)lat + (int64_t)frame_dt;
+        if (hpos < 0) hpos = 0;
+        p->active_word = timing_active_word(&p->timing, p->ayah, (uint32_t)hpos);
+    }
+
+    // Warm the next clip's bytes into RAM while this one is still playing, so the
+    // transition swaps in an already-loaded clip instead of stalling on a multi-MB
+    // SD read (the audible gap between ayat, which also starved the reader's glyph
+    // reads). Wait until we're a little into the clip so the prefetch doesn't
+    // fight this ayah's own load, and ask the HAL only once per clip.
+    if (p->playing && !p->in_pause && pos > 700) {
+        int na = predicted_next_ayah(p);
+        if (na > 0 && na != p->prefetch_ayah) {
+            char path[96];
+            snprintf(path, sizeof(path), "audio/%s/%d/%d.mp3", p->reciter, p->surah, na);
+            hal_audio_prefetch(path);
+            p->prefetch_ayah = na;
+        }
     }
 
     // End-of-clip: we intended to play, but it stopped on its own.

@@ -29,8 +29,15 @@ static void reset_from_player(void)
     s_cfg.rate = g_player.rate > 0 ? g_player.rate : 1.0f;
 }
 
+// Where BACK (cancel) returns to: the reader when opened from it (the usual
+// case), or the Learn hub when opened as "Practice". Starting the loop always
+// jumps to the reader regardless.
+static SceneID s_back = SCENE_READER;
+
 static void on_enter(void)
 {
+    SceneID r = scene_take_return();
+    s_back = (r == SCENE_COUNT) ? SCENE_READER : r;
     if (!s_init) { reset_from_player(); s_init = true; }
     // Re-anchor the range on the ayah the user was reading.
     if (s_cfg.start_ayah != g_player.ayah && !g_player.loop.active)
@@ -118,7 +125,7 @@ static void on_render(Canvas *c)
     bool go = (s_sel == F_GO);
     int gy = y + 6;
     if (go) theme_sel_block(c, 40, gy, CANVAS_WIDTH - 80, 20);
-    font_draw_string_centered(c, gy + 5, &font_small, "START LOOP",
+    ui_text_centered(c, gy + 5, &ui_font_body, "START LOOP",
                               go ? THEME_SEL_TEXT : THEME_ACTIVE);
 
     theme_hint(c, "UP/DN field   ENC/<> adjust   SEL start   BACK reader");
@@ -147,7 +154,7 @@ static void on_input(InputEvent e)
 
     case INPUT_BTN_BACK:
     case INPUT_BTN_MODE:
-        scene_switch(SCENE_READER);
+        scene_switch(s_back);
         break;
     default: break;
     }

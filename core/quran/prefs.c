@@ -27,6 +27,7 @@ static void set_defaults(void)
     // Time zone: derive from the platform until the user picks a city/offset.
     g_prefs.tz_std_min = TZ_AUTO;
     g_prefs.dst = 0;
+    g_prefs.adhan_clock = 0;
 }
 
 void prefs_init(void)
@@ -41,9 +42,14 @@ void prefs_init(void)
                   b.magic == PREFS_MAGIC && got >= need;
     if (loaded) {
         g_prefs = b.p;
-        // Append-only migration: a v2 blob (before tz_std_min/dst) is shorter,
-        // so those trailing fields read back as zero — treat that as "auto".
-        if (got < sizeof(b)) { g_prefs.tz_std_min = TZ_AUTO; g_prefs.dst = 0; }
+        // Append-only migration: a v2 blob (before tz_std_min/dst) didn't carry
+        // the tz fields, so they read back as zero — treat that as "auto". Test
+        // specifically for "pre-tz" (not just "shorter than the current blob"),
+        // so appending later fields like adhan_clock never resets a saved tz.
+        size_t pre_tz = offsetof(PrefsBlob, p) + offsetof(Prefs, tz_std_min);
+        if (got <= pre_tz) { g_prefs.tz_std_min = TZ_AUTO; g_prefs.dst = 0; }
+        // adhan_clock (v4) defaults to 0 = off when a shorter blob omits it,
+        // which is exactly the zero the memset already left — no fixup needed.
         QN_LOGI(TAG, "loaded: rate=%.2f font=%d bright=%d tajweed=%d",
                 g_prefs.rate, g_prefs.font_size, g_prefs.brightness, g_prefs.tajweed);
     } else {
@@ -64,6 +70,7 @@ void prefs_init(void)
         (g_prefs.tz_std_min < -720 || g_prefs.tz_std_min > 840))
         g_prefs.tz_std_min = TZ_AUTO;
     if (g_prefs.dst > 1) g_prefs.dst = 0;
+    if (g_prefs.adhan_clock > 1) g_prefs.adhan_clock = 0;
     prefs_apply();
 }
 

@@ -20,11 +20,14 @@
 #endif
 
 enum { S_SPEED, S_VOLUME, S_OUTPUT, S_FONT, S_BRIGHT, S_TAJWEED,
-       S_LOCATION, S_DST, S_SETCLOCK, S_WIFI, S_PUSH, S_UPDATE, S_COUNT };
+       S_LOCATION, S_DST, S_SETCLOCK, S_ADHAN, S_WIFI, S_PUSH, S_UPDATE, S_CONTENT, S_COUNT };
 
 // Overlays layered over the field list (same idea as the old s_ota bool).
 enum { MODE_MAIN, MODE_OTA, MODE_CITY, MODE_CLOCK };
 static int s_mode;
+// MODE_OTA is reused for both the firmware pull and the SD-content sync; this
+// flag selects which the overlay reports (status source + header + push hint).
+static bool s_content_ota;
 
 static int  s_sel;
 
@@ -195,6 +198,9 @@ static void adjust(int dir)
     case S_TAJWEED:
         g_prefs.tajweed = dir > 0 ? 1 : (dir < 0 ? 0 : !g_prefs.tajweed);
         break;
+    case S_ADHAN:
+        g_prefs.adhan_clock = dir > 0 ? 1 : (dir < 0 ? 0 : !g_prefs.adhan_clock);
+        break;
     case S_DST:   // no-op while tz is Auto (offset comes from the platform)
         if (g_prefs.tz_std_min != TZ_AUTO)
             g_prefs.dst = dir > 0 ? 1 : (dir < 0 ? 0 : !g_prefs.dst);
@@ -232,12 +238,16 @@ static void field(int i, char *label, char *value, int n)
         snprintf(value, n, "%s %d %02d:%02d >", MON[(mm - 1) % 12], dd,
                  rem / 3600, (rem % 3600) / 60);
         } break;
+    case S_ADHAN:   snprintf(label, n, "Adhan clock");
+        snprintf(value, n, "%s", g_prefs.adhan_clock ? "On" : "Off"); break;
     case S_WIFI:    snprintf(label, n, "Wi-Fi setup");
-        snprintf(value, n, "%s", hal_wifi_have_creds() ? "Re-scan >" : "Scan QR >"); break;
+        snprintf(value, n, "%s", hal_wifi_have_creds() ? "Change >" : "Set up >"); break;
     case S_PUSH:    snprintf(label, n, "Wi-Fi push (local)");
         snprintf(value, n, "%s", "Wi-Fi >"); break;
     case S_UPDATE:  snprintf(label, n, "Update firmware");
         snprintf(value, n, "%s", hal_ota_update_available() ? "Available >" : "Wi-Fi >"); break;
+    case S_CONTENT: snprintf(label, n, "Update content");
+        snprintf(value, n, "%s", hal_content_update_available() ? "Available >" : "Wi-Fi >"); break;
     }
 }
 
@@ -256,7 +266,7 @@ static OtaPhase ota_phase(const char *s)
 {
     if (!s) return OTA_INIT;
     if (strstr(s, "fail") || strstr(s, "Fail"))       return OTA_FAIL;   // "Wi-Fi failed" too
-    if (strstr(s, "Updated") || strstr(s, "eboot"))   return OTA_DONE;
+    if (strstr(s, "Updated") || strstr(s, "eboot") || strstr(s, "to date")) return OTA_DONE;
     if (strstr(s, "ownload"))                          return OTA_DOWNLOAD;
     if (strstr(s, "onnect") || strstr(s, "Wi-Fi") || strstr(s, "tart")) return OTA_CONNECT;
     return OTA_INIT;
@@ -357,9 +367,10 @@ static void ota_scanner(Canvas *c, int x, int y, int w, int h, uint32_t t, color
 static void render_ota(Canvas *c)
 {
     theme_clear(c);
-    theme_header(c, "Firmware Update", THEME_TITLE, NULL, THEME_DIM);
+    theme_header(c, s_content_ota ? "Content Update" : "Firmware Update",
+                 THEME_TITLE, NULL, THEME_DIM);
 
-    const char *status = hal_ota_status();
+    const char *status = s_content_ota ? hal_content_status() : hal_ota_status();
     OtaPhase    ph     = ota_phase(status);
     uint32_t    t      = plat_millis();
     int cx = c->width / 2, cy = 172, R = 54, TH = 6;
@@ -398,7 +409,8 @@ static void render_ota(Canvas *c)
         ota_scanner(c, 60, 300, c->width - 120, 8, t, accent);
 
     // Fallback: a same-network push (tools/ota-push.sh or a browser) while Wi-Fi is up.
-    const char *url = hal_ota_url();
+    // Content sync has no local push server, so no URL to show there.
+    const char *url = s_content_ota ? NULL : hal_ota_url();
     if (url && ph != OTA_DONE) {
         ui_text_centered(c, 372, &ui_font_cap, "or push from a PC to", THEME_DIM);
         ui_text_centered(c, 394, &ui_font_cap, url, THEME_LABEL);
@@ -526,17 +538,18 @@ static void on_input(InputEvent e)
     case INPUT_NAV_UP:   s_sel = (s_sel + S_COUNT - 1) % S_COUNT; break;
     case INPUT_NAV_DOWN: s_sel = (s_sel + 1) % S_COUNT; break;
     case INPUT_ENC_CW:
-    case INPUT_NAV_RIGHT: if (s_sel != S_UPDATE && s_sel != S_PUSH && s_sel != S_WIFI && s_sel != S_LOCATION && s_sel != S_SETCLOCK) adjust(+1); break;
+    case INPUT_NAV_RIGHT: if (s_sel != S_UPDATE && s_sel != S_CONTENT && s_sel != S_PUSH && s_sel != S_WIFI && s_sel != S_LOCATION && s_sel != S_SETCLOCK) adjust(+1); break;
     case INPUT_ENC_CCW:
-    case INPUT_NAV_LEFT:  if (s_sel != S_UPDATE && s_sel != S_PUSH && s_sel != S_WIFI && s_sel != S_LOCATION && s_sel != S_SETCLOCK) adjust(-1); break;
+    case INPUT_NAV_LEFT:  if (s_sel != S_UPDATE && s_sel != S_CONTENT && s_sel != S_PUSH && s_sel != S_WIFI && s_sel != S_LOCATION && s_sel != S_SETCLOCK) adjust(-1); break;
     case INPUT_NAV_SELECT:
     case INPUT_ENC_PUSH:
-        if (s_sel == S_UPDATE)        { s_mode = MODE_OTA; hal_ota_pull(); }   // check GitHub + self-flash
+        if (s_sel == S_UPDATE)        { s_mode = MODE_OTA; s_content_ota = false; hal_ota_pull(); }   // check GitHub + self-flash
+        else if (s_sel == S_CONTENT)  { s_mode = MODE_OTA; s_content_ota = true;  hal_content_sync_start(NULL); }  // SD packs over Wi-Fi
         else if (s_sel == S_WIFI)     { prefs_save(); scene_set_return(SCENE_SETTINGS); scene_switch(SCENE_WIFI_SETUP); }
-        else if (s_sel == S_PUSH)     { s_mode = MODE_OTA; hal_ota_start(); }  // Wi-Fi + local /update server, NO GitHub pull
+        else if (s_sel == S_PUSH)     { s_mode = MODE_OTA; s_content_ota = false; hal_ota_start(); }  // Wi-Fi + local /update server, NO GitHub pull
         else if (s_sel == S_LOCATION) { s_city_sel = nearest_city(); s_mode = MODE_CITY; }
         else if (s_sel == S_SETCLOCK) { clock_editor_open(); s_mode = MODE_CLOCK; }
-        else if (s_sel == S_TAJWEED || s_sel == S_OUTPUT || s_sel == S_DST) adjust(0);  // toggle
+        else if (s_sel == S_TAJWEED || s_sel == S_OUTPUT || s_sel == S_DST || s_sel == S_ADHAN) adjust(0);  // toggle
         else s_sel = (s_sel + 1) % S_COUNT;                                    // advance
         break;
     case INPUT_BTN_BACK:

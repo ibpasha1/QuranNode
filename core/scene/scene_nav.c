@@ -25,6 +25,11 @@ typedef enum { NAV_ROOT, NAV_SURAH, NAV_JUZ, NAV_PAGE, NAV_BOOKMARKS,
 static NavMode s_mode = NAV_ROOT;
 static int s_sel[NAV_MODE_COUNT];      // selection per mode
 static int s_scroll[NAV_MODE_COUNT];   // scroll per mode
+// One-shot: keep the current sub-mode on the next on_enter instead of snapping
+// back to the root menu. Set when we open the reader, so BACK from the reader
+// lands on the surah/juz/page LIST the user was in — not the top menu, and not
+// Home. A fresh entry from Home leaves it false, so that still starts at root.
+static bool s_keep_mode = false;
 static InputAccel s_accel;   // hold-to-scroll ramp for the long lists
 
 #define ROW_H 18
@@ -165,6 +170,8 @@ static void jump_to(int surah, int ayah)
 {
     player_set_rate(&g_player, g_prefs.rate);
     player_load(&g_player, surah, ayah);
+    scene_set_return(SCENE_NAV);   // so the reader's BACK returns to this list
+    s_keep_mode = true;            // ...and to the sub-list, not the root menu
     scene_switch(SCENE_READER);
 }
 
@@ -215,10 +222,10 @@ static void render_root(Canvas *c)
         theme_icon(c, 18, y + (ROOT_ROW_H - 9) / 2, ROOT_ROWS[i].icon,
                    is_sel ? THEME_SEL_TEXT : THEME_LABEL,
                    is_sel ? THEME_SEL_BG : THEME_BG);
-        font_draw_string(c, 38, y + (ROOT_ROW_H - 14) / 2, &font_small, ROOT_ROWS[i].label, fg);
+        ui_text(c, 38, y + (ROOT_ROW_H - 14) / 2, &ui_font_body, ROOT_ROWS[i].label, fg);
         if (detail[0])
-            font_draw_string_right(c, CANVAS_WIDTH - 18, y + (ROOT_ROW_H - 7) / 2,
-                                   &font_tiny, detail,
+            ui_text_right(c, CANVAS_WIDTH - 18, y + (ROOT_ROW_H - 7) / 2,
+                                   &ui_font_cap, detail,
                                    is_sel ? THEME_SEL_TEXT : THEME_DIM);
     }
 }
@@ -233,15 +240,15 @@ static void render_resume_prompt(Canvas *c)
 
     char l1[40];
     snprintf(l1, sizeof l1, "%s  %d%%", qdb_surah_name(s_prompt_surah), pct);
-    font_draw_string_centered(c, y + 10, &font_small, l1, THEME_TEXT);
+    ui_text_centered(c, y + 10, &ui_font_body, l1, THEME_TEXT);
 
     char opt0[28];
     snprintf(opt0, sizeof opt0, "Resume  %d:%d", s_prompt_surah, s_prompt_ayah);
     int oy0 = y + 40, oy1 = y + 62;
     theme_sel_block(c, 28, (s_prompt_sel == 0 ? oy0 : oy1) - 3, CANVAS_WIDTH - 56, 15);
-    font_draw_string_centered(c, oy0, &font_tiny, opt0,
+    ui_text_centered(c, oy0, &ui_font_cap, opt0,
                               s_prompt_sel == 0 ? THEME_SEL_TEXT : THEME_TEXT);
-    font_draw_string_centered(c, oy1, &font_tiny, "Start from beginning",
+    ui_text_centered(c, oy1, &ui_font_cap, "Start from beginning",
                               s_prompt_sel == 1 ? THEME_SEL_TEXT : THEME_TEXT);
 
     KeyChip chips[3] = {
@@ -280,7 +287,7 @@ static void on_render(Canvas *c)
     }
 
     if (count == 0) {
-        font_draw_string_centered(c, CANVAS_HEIGHT / 2 - 4, &font_small,
+        ui_text_centered(c, CANVAS_HEIGHT / 2 - 4, &ui_font_body,
                                   "Nothing here yet", THEME_DIM);
         theme_hint(c, "BACK up");
         return;
@@ -298,8 +305,8 @@ static void on_render(Canvas *c)
         color_t nc = is_sel ? THEME_SEL_TEXT : (dim ? THEME_DIM : THEME_TEXT);
         color_t ic = is_sel ? THEME_SEL_TEXT : THEME_LABEL;
         color_t dc = is_sel ? THEME_SEL_TEXT : THEME_DIM;
-        if (idx[0]) font_draw_string_right(c, 36, y + 3, &font_small, idx, ic);
-        font_draw_string(c, 46, y + 3, &font_small, name, nc);
+        if (idx[0]) ui_text_right(c, 36, y + 3, &ui_font_body, idx, ic);
+        ui_text(c, 46, y + 3, &ui_font_body, name, nc);
         // Right edge: a completion % coloured by how much is read (green done,
         // gold in progress), with the plain detail to its left.
         int right = CANVAS_WIDTH - 10;
@@ -307,11 +314,11 @@ static void on_render(Canvas *c)
         if (frac >= 0.f) pct_str(frac, pct, sizeof pct);
         if (pct[0]) {
             color_t pc = is_sel ? THEME_SEL_TEXT : frac_color(frac);
-            font_draw_string_right(c, right, y + 6, &font_tiny, pct, pc);
-            right -= font_string_width(&font_tiny, pct) + 6;
+            ui_text_right(c, right, y + 6, &ui_font_cap, pct, pc);
+            right -= ui_text_width(&ui_font_cap, pct) + 6;
         }
         if (detail[0])
-            font_draw_string_right(c, right, y + 6, &font_tiny, detail, dc);
+            ui_text_right(c, right, y + 6, &ui_font_cap, detail, dc);
     }
 
     // Scrollbar.
@@ -397,7 +404,14 @@ static void back(void)
     else s_mode = NAV_ROOT;
 }
 
-static void on_enter(void) { s_mode = NAV_ROOT; s_resume_prompt = false; }
+static void on_enter(void)
+{
+    // Returning from the reader keeps the list the user was in; a fresh entry
+    // (from Home) snaps back to the root menu.
+    if (s_keep_mode) s_keep_mode = false;
+    else             s_mode = NAV_ROOT;
+    s_resume_prompt = false;
+}
 
 static void on_input(InputEvent e)
 {

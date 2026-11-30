@@ -11,6 +11,7 @@
 #include "hal.h"
 #include "app.h"
 #include "canvas.h"
+#include "scene.h"
 #include "plat.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -44,6 +45,18 @@ bool hal_fs_slurp(const char *rel, uint8_t **out, size_t *len)
 }
 bool hal_fs_exists(const char *rel)
 { char p[512]; snprintf(p, sizeof(p), "%s/%s", SD_ROOT, rel); struct stat st; return stat(p,&st)==0; }
+bool hal_fs_write_atomic(const char *rel, const void *data, size_t len)
+{ char p[512]; snprintf(p, sizeof(p), "%s/%s", SD_ROOT, rel);
+  FILE *f = fopen(p, "wb"); if (!f) return false;
+  size_t w = fwrite(data, 1, len, f); fclose(f); return w == len; }
+bool hal_content_fetch(const char *rel, uint32_t crc, uint32_t len)
+{ (void)rel; (void)crc; (void)len; return false; }   // headless dumper never fetches
+bool hal_content_fetch_manifest(char *out, int cap){ if (cap) out[0]=0; return false; }
+void hal_content_sync_start(const char *prefix){ (void)prefix; }
+const char *hal_content_status(void){ return 0; }
+int  hal_content_progress(void){ return -1; }
+void hal_content_check_start(void){}
+bool hal_content_update_available(void){ return false; }
 struct HalFile { FILE *fp; };
 HalFile *hal_fs_open(const char *rel)
 { char p[512]; snprintf(p, sizeof(p), "%s/%s", SD_ROOT, rel); FILE *fp = fopen(p,"rb");
@@ -91,6 +104,7 @@ static float s_aud_rate = 1.0f;
 static const uint32_t S_AUD_LEN = 100000;  // long enough to avoid auto-advance
 
 HalAudioClip *hal_audio_open(const char *r){ (void)r; s_aud_pos = 0; return &s_clip; }
+void hal_audio_prefetch(const char *rel){ (void)rel; }
 void hal_audio_close(HalAudioClip *c){ (void)c; s_aud_playing = false; }
 void hal_audio_play(HalAudioClip *c){ (void)c; s_aud_playing = true; }
 void hal_audio_pause(HalAudioClip *c){ (void)c; s_aud_playing = false; }
@@ -103,6 +117,7 @@ void hal_audio_seek_ms(HalAudioClip *c, uint32_t m){ (void)c; s_aud_pos = m; }
 void hal_audio_set_rate(HalAudioClip *c, float r){ (void)c; s_aud_rate = r; }
 void hal_audio_set_volume(float v){ (void)v; }
 void hal_audio_set_output(int speaker){ (void)speaker; }
+int hal_audio_headphone_present(void){ return 0; }
 void hal_audio_click(bool accent){ (void)accent; }
 
 // --- Teacher audio: deterministic synthetic "recitation" -------------------
@@ -163,8 +178,31 @@ void hal_pcm_play(const int16_t *pcm, uint32_t n, uint32_t hz) { (void)pcm; (voi
 void hal_pcm_stop(void) {}
 bool hal_pcm_is_playing(void) { return false; }
 // Fixed wall clock (2026-09-04 ~12:00 EDT) so golden frames are deterministic.
-int64_t hal_wall_clock(void){ return 1788537600; }
+// A manual set (hal_clock_set) shifts it by a delta, as the real HALs do.
+static int64_t s_clk_delta;
+int64_t hal_wall_clock(void){ return 1788537600 + s_clk_delta; }
+void hal_clock_set(int64_t epoch){ s_clk_delta = epoch - 1788537600; }
 int hal_tz_offset_min(void){ return -240; }
+bool hal_wifi_have_creds(void){ return true; }
+void hal_wifi_provision_start(void){}
+void hal_wifi_provision_stop(void){}
+const char *hal_wifi_ap_ssid(void){ return "PalmQuran-A1B2"; }
+const char *hal_wifi_ap_pass(void){ return "palmquran"; }
+const char *hal_wifi_sta_ssid(void){ return 0; }
+QnProvState hal_wifi_prov_state(void){ return QN_PROV_AP; }
+int  hal_power_battery_mv(void){ return 4000; }
+int  hal_power_battery_pct(void){ return 76; }
+bool hal_power_is_plugged(void){ return true; }
+int hal_wifi_scan(QnWifiAP *out, int max){
+    static const QnWifiAP fake[] = {
+        { "HomeWiFi", -42, true }, { "Neighbour_5G", -61, true },
+        { "CoffeeShop", -78, false }, { "Masjid-Guest", -83, true },
+    };
+    int n = (int)(sizeof fake/sizeof fake[0]); if (n>max) n=max;
+    for (int i=0;i<n;i++) out[i]=fake[i];
+    return n;
+}
+void hal_wifi_connect_creds(const char *ssid, const char *pass){ (void)ssid; (void)pass; }
 static bool s_dump_ota;
 void hal_serve_blob(int idx, const char *name, const void *data, size_t len)
 { (void)idx; (void)name; (void)data; (void)len; }
@@ -178,7 +216,13 @@ void hal_ota_pull(void){ s_dump_ota = true; }
 const char *hal_ota_status(void){ return s_dump_ota ? "Downloading update..." : NULL; }
 bool hal_ota_boot_check(void){ return false; }
 void hal_ota_apply(void){}
+void hal_ota_check_start(void){}
+bool hal_ota_update_available(void){ return false; }
 bool hal_recovery_requested(void){ return false; }
+void hal_mesh_start(void){}
+void hal_mesh_stop(void){}
+void hal_mesh_broadcast(const QnSyncMsg *m){ (void)m; }
+bool hal_mesh_poll(QnSyncMsg *out){ (void)out; return false; }
 // Called by the driver between ticks to advance the virtual playhead.
 static void aud_advance(uint32_t dt_ms){ if (s_aud_playing) s_aud_pos += (double)dt_ms * s_aud_rate; }
 
@@ -213,6 +257,11 @@ int main(int argc, char **argv)
     Canvas c;
     canvas_init(&c, CANVAS_WIDTH, CANVAS_HEIGHT);
     app_init();
+
+    // Dev hook: jump straight to a scene for headless previews, e.g. QN_SCENE=wifi.
+    { const char *sc = getenv("QN_SCENE");
+      if (sc && !strcmp(sc, "wifi"))  scene_switch(SCENE_WIFI_SETUP);
+      if (sc && !strcmp(sc, "adhan")) scene_switch(SCENE_ADHAN_CLOCK); }
 
     for (const char *p = script; *p; p++) {
         switch (*p) {

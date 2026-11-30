@@ -27,17 +27,17 @@ typedef struct {
 static const HomeItem ITEMS[] = {
     { "Quran",         ICON_BOOK,   SCENE_NAV },
     { "Progress",      ICON_INFO,   SCENE_PROGRESS },
-    { "Lessons",       ICON_NOTE,   SCENE_HIFZ },
-    { "Meanings",      ICON_FX,     SCENE_TAFSIR },
-    { "Recite",        ICON_WAVE,   SCENE_TEACHER },
-    { "Practice",      ICON_REPEAT, SCENE_LOOP },
+    { "Learn",         ICON_NOTE,   SCENE_LEARN },
     { "Library",       ICON_FOLDER, SCENE_LIBRARY },
+    { "Classroom",     ICON_WAVE,   SCENE_CIRCLE },
     { "Settings",      ICON_GEAR,   SCENE_SETTINGS },
 };
 #define N_ITEMS ((int)(sizeof(ITEMS) / sizeof(ITEMS[0])))
 
 static int s_sel = 0;     // 0 = hero card, 1..N_ITEMS = ITEMS[s_sel-1]
 static int s_toast = 0;   // frames left on the "Coming soon" toast
+static bool s_update_seen = false;   // one-shot: have we announced the update yet
+static int s_update_toast = 0;       // frames left on the "update available" popup
 
 static void resume_into_reader(void)
 {
@@ -47,6 +47,7 @@ static void resume_into_reader(void)
     // the resume point (which is stale once the user edits it in Settings).
     player_set_rate(&g_player, g_prefs.rate);
     player_load(&g_player, r.surah, r.ayah);
+    scene_set_return(SCENE_HOME);   // reader's BACK returns here (clears any stale origin)
     scene_switch(SCENE_READER);
 }
 
@@ -80,7 +81,7 @@ static void on_render(Canvas *c)
 
     // Wall clock (may be unknown on-device before NTP).
     int64_t epoch = hal_wall_clock();
-    int tz = hal_tz_offset_min();
+    int tz = prefs_tz_offset_min();
     int now_min = -1;
     char clock[12] = "--:--";
     if (epoch > 0) {
@@ -101,7 +102,7 @@ static void on_render(Canvas *c)
     int ayat = qdb_ayah_count(r.surah);
     int juz = qdb_juz_of(r.surah, r.ayah);
 
-    font_draw_string(c, hx + 12, hy + 10, &font_tiny, "CONTINUE READING",
+    ui_text(c, hx + 12, hy + 10, &ui_font_cap, "CONTINUE READING",
                      THEME_LABEL);
     // The badge is this surah's completion — the same figure the surah list
     // shows — so the number next to the surah name means what you'd expect.
@@ -110,15 +111,15 @@ static void on_render(Canvas *c)
     float sfrac = khatm_surah_frac(r.surah);
     char badge[12];
     snprintf(badge, sizeof(badge), "%d%%", (int)(sfrac * 100.f + 0.5f));
-    font_draw_string_right(c, hx + hw - 12, hy + 10, &font_tiny, badge,
+    ui_text_right(c, hx + hw - 12, hy + 10, &ui_font_cap, badge,
                            THEME_TITLE);
 
-    font_draw_string_centered(c, hy + 26, &font_medium, qdb_surah_name(r.surah),
+    ui_text_centered(c, hy + 26, &ui_font_title, qdb_surah_name(r.surah),
                               THEME_TEXT);
     char sub[44];
     snprintf(sub, sizeof(sub), "Ayah %d of %d   ·   Juz %d   ·   p%d",
              r.ayah, ayat, juz, qdb_page_of(r.surah, r.ayah));
-    font_draw_string_centered(c, hy + 52, &font_tiny, sub, THEME_DIM);
+    ui_text_centered(c, hy + 52, &ui_font_cap, sub, THEME_DIM);
 
     // Bar tracks this surah, matching the badge above it; the foot below gives
     // the whole-mushaf figure ("of 604 pages") so both views are still present.
@@ -171,7 +172,7 @@ static void on_render(Canvas *c)
             fc = behind ? THEME_BADGE : THEME_ACTIVE;
         }
     }
-    font_draw_string_centered(c, hy + 78, &font_tiny, foot, fc);
+    ui_text_centered(c, hy + 78, &ui_font_cap, foot, fc);
 
     // --- Next prayer strip ---------------------------------------------------
     const int py = 132, ph = 22;
@@ -193,22 +194,23 @@ static void on_render(Canvas *c)
         snprintf(name, sizeof(name), "%s", prayer_name(next));
         for (char *p = name; *p; p++)
             if (*p >= 'a' && *p <= 'z') *p += 'A' - 'a';
-        font_draw_string(c, 12, py + 7, &font_tiny, name, THEME_TITLE);
+        ui_text(c, 12, py + 7, &ui_font_cap, name, THEME_TITLE);
         char rest[16];
         snprintf(rest, sizeof(rest), "  %s", at);
-        font_draw_string(c, 12 + font_string_width(&font_tiny, name), py + 7,
-                         &font_tiny, rest, THEME_TEXT);
-        font_draw_string_right(c, CANVAS_WIDTH - 12, py + 7, &font_tiny, in,
+        ui_text(c, 12 + ui_text_width(&ui_font_cap, name), py + 7,
+                         &ui_font_cap, rest, THEME_TEXT);
+        ui_text_right(c, CANVAS_WIDTH - 12, py + 7, &ui_font_cap, in,
                                THEME_DIM);
     } else {
-        font_draw_string(c, 12, py + 7, &font_tiny, "PRAYER TIMES", THEME_LABEL);
-        font_draw_string_right(c, CANVAS_WIDTH - 12, py + 7, &font_tiny,
+        ui_text(c, 12, py + 7, &ui_font_cap, "PRAYER TIMES", THEME_LABEL);
+        ui_text_right(c, CANVAS_WIDTH - 12, py + 7, &ui_font_cap,
                                "clock not set", THEME_DIM);
     }
 
     // --- App list ------------------------------------------------------------
     // 7 rows at the old 38+5 pitch ran to y=464, exactly under the keybar (and
     // the toast at 442 landed inside the last row). 34+4 fits them in 168..430.
+    bool upd = hal_ota_update_available();   // badge the Settings row if pending
     const int ly = 168, row_h = 34, gap = 4;
     for (int i = 0; i < N_ITEMS; i++) {
         int y = ly + i * (row_h + gap);
@@ -224,26 +226,37 @@ static void on_render(Canvas *c)
         theme_icon(c, 24, y + (row_h - 9) / 2, ITEMS[i].icon,
                    sel ? THEME_SEL_TEXT : THEME_LABEL,
                    sel ? THEME_SEL_BG : THEME_PANEL);
-        font_draw_string(c, 44, y + (row_h - 14) / 2, &font_small,
+        ui_text(c, 44, y + (row_h - 14) / 2, &ui_font_body,
                          ITEMS[i].label, fg);
-        if (soon)
-            font_draw_string_right(c, CANVAS_WIDTH - 22, y + (row_h - 7) / 2,
-                                   &font_tiny, "SOON",
-                                   sel ? THEME_SEL_TEXT : THEME_BADGE);
-        else
-            font_draw_string_right(c, CANVAS_WIDTH - 22, y + (row_h - 7) / 2,
-                                   &font_tiny, ">",
-                                   sel ? THEME_SEL_TEXT : THEME_DIM);
+        const char *tag = ">";
+        color_t tagc = sel ? THEME_SEL_TEXT : THEME_DIM;
+        if (soon) {
+            tag = "SOON";
+            tagc = sel ? THEME_SEL_TEXT : THEME_BADGE;
+        } else if (upd && ITEMS[i].target == SCENE_SETTINGS) {
+            tag = "UPDATE";
+            tagc = sel ? THEME_SEL_TEXT : THEME_BADGE;
+        }
+        ui_text_right(c, CANVAS_WIDTH - 22, y + (row_h - 7) / 2,
+                               &ui_font_cap, tag, tagc);
     }
 
-    // "Coming soon" toast above the keybar.
-    if (s_toast > 0) {
+    // Notification above the keybar. A pending firmware update takes precedence
+    // over the "coming soon" nudge — it points the user at Settings > Update.
+    if (s_update_toast > 0) {
+        const char *msg = "Update available - open Settings";
+        int tw = ui_text_width(&ui_font_cap, msg) + 16;
+        int tx = (CANVAS_WIDTH - tw) / 2, ty = CANVAS_HEIGHT - THEME_KEYBAR_H - 22;
+        canvas_rect_fill(c, tx, ty, tw, 14, THEME_PANEL);
+        canvas_rect(c, tx, ty, tw, 14, THEME_ACCENT);
+        ui_text_centered(c, ty + 4, &ui_font_cap, msg, THEME_ACCENT);
+    } else if (s_toast > 0) {
         const char *msg = "Coming soon, insha'Allah";
-        int tw = font_string_width(&font_tiny, msg) + 16;
+        int tw = ui_text_width(&ui_font_cap, msg) + 16;
         int tx = (CANVAS_WIDTH - tw) / 2, ty = CANVAS_HEIGHT - THEME_KEYBAR_H - 22;
         canvas_rect_fill(c, tx, ty, tw, 14, THEME_PANEL);
         canvas_rect(c, tx, ty, tw, 14, THEME_BADGE);
-        font_draw_string_centered(c, ty + 4, &font_tiny, msg, THEME_BADGE);
+        ui_text_centered(c, ty + 4, &ui_font_cap, msg, THEME_BADGE);
     }
 
     // --- Live keybar ---------------------------------------------------------
@@ -279,6 +292,13 @@ static void on_tick(uint32_t dt_ms)
 {
     (void)dt_ms;
     if (s_toast > 0) s_toast--;
+    if (s_update_toast > 0) s_update_toast--;
+    // The moment the background check reports a newer release, pop the notice
+    // once (~5s at 30fps); the Settings-row "UPDATE" badge then persists.
+    if (!s_update_seen && hal_ota_update_available()) {
+        s_update_seen = true;
+        s_update_toast = 150;
+    }
 }
 
 static void on_input(InputEvent e)

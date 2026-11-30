@@ -18,6 +18,7 @@
 #include "driver/i2s_std.h"
 #include "driver/gpio.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "esp_heap_caps.h"
 #include <string.h>
 #include <stdlib.h>
@@ -37,6 +38,11 @@ struct HalAudioClip {
     size_t   rd_pos;   // decode cursor (bytes)
     int      hz;       // discovered from the stream
     uint32_t played;   // source frames emitted (drives pos_ms)
+    // Playhead clock: `played` jumps a whole MP3 frame (26ms) at a time, the
+    // moment the frame is decoded — before the blocking I2S write that takes
+    // that long to drain. pos_ms interpolates across the frame from this stamp.
+    uint32_t stamp_played;   // `played` before the frame now being written
+    int64_t  stamp_us;       // when that frame's write began
     uint32_t len_ms;   // estimated from bitrate on the first frame
 };
 
@@ -60,7 +66,10 @@ static int16_t s_stereo[MINIMP3_MAX_SAMPLES_PER_FRAME * 2];
 // Recitation-speed time-stretch. Playback rate lives in s_rate (1.0 = normal,
 // which BYPASSES WSOLA entirely so default playback is bit-for-bit unchanged);
 // only a non-1.0 rate routes decoded PCM through the pitch-preserving stretcher.
-static WsolaState    s_ws;
+// ~34KB of state: lives in PSRAM (allocated in audio_esp32_init), not .bss —
+// internal RAM is too scarce to park it there for a feature that's off at 1.0x.
+static WsolaState   *s_wsp;
+#define s_ws (*s_wsp)
 static volatile float s_rate = 1.0f;
 static HalAudioClip *s_ws_clip;            // last clip the stretcher saw
 static volatile bool s_ws_reset_req;       // seek asks the audio task to flush
@@ -294,6 +303,8 @@ static void audio_task(void *arg)
                 if (c->hz == 0) c->hz = fi.hz;
                 if (c->len_ms == 0 && fi.bitrate_kbps > 0)
                     c->len_ms = (uint32_t)((uint64_t)c->mp3_len * 8 / fi.bitrate_kbps);
+                c->stamp_played = c->played;
+                c->stamp_us = esp_timer_get_time();
                 c->played += samples;
             }
         }
@@ -407,6 +418,9 @@ void audio_esp32_init(void)
 {
     s_mtx = xSemaphoreCreateMutex();
     s_pf_mtx = xSemaphoreCreateMutex();
+    s_wsp = heap_caps_calloc(1, sizeof(*s_wsp), MALLOC_CAP_SPIRAM);
+    if (!s_wsp) s_wsp = calloc(1, sizeof(*s_wsp));
+    if (!s_wsp) { ESP_LOGE(TAG, "no memory for the time-stretcher"); return; }
     mp3dec_init(&s_dec);
     gpio_set_direction(PIN_AMP_EN, GPIO_MODE_OUTPUT);
     // Headphone-detect input. GPIO46 defaults to the UART/strap function; reset it to a
@@ -446,6 +460,7 @@ static HalAudioClip *clip_from_bytes(uint8_t *buf, size_t len)
     HalAudioClip *c = calloc(1, sizeof(*c));
     if (!c) { free(buf); return NULL; }
     c->mp3 = buf; c->mp3_len = len; c->rd_pos = 0; c->hz = 0; c->played = 0; c->len_ms = 0;
+    c->stamp_played = 0; c->stamp_us = 0;
     return c;
 }
 
@@ -478,7 +493,7 @@ void hal_audio_play(HalAudioClip *c)
     if (!c) return;
     xSemaphoreTake(s_mtx, portMAX_DELAY);
     if (s_cur != c || c->rd_pos >= c->mp3_len) {   // (re)start this clip
-        s_cur = c; c->rd_pos = 0; c->played = 0;
+        s_cur = c; c->rd_pos = 0; c->played = 0; c->stamp_played = 0;
         mp3dec_init(&s_dec);
     }
     s_playing = true;
@@ -501,7 +516,17 @@ bool hal_audio_active(void) { return s_playing; }
 uint32_t hal_audio_pos_ms(HalAudioClip *c)
 {
     if (!c || c->hz == 0) return 0;
-    return (uint32_t)((uint64_t)c->played * 1000 / c->hz);
+    // Advance from the last frame's stamp at the playback rate, but never past
+    // what's been handed to the output — so a pause or a stalled write holds
+    // the playhead at the decode cursor instead of running on.
+    xSemaphoreTake(s_mtx, portMAX_DELAY);
+    uint32_t played = c->played, from = c->stamp_played;
+    int64_t since_us = esp_timer_get_time() - c->stamp_us;
+    xSemaphoreGive(s_mtx);
+    uint64_t adv = (uint64_t)((double)since_us * c->hz * s_rate / 1e6);
+    uint64_t frames = from + adv;
+    if (frames > played) frames = played;
+    return (uint32_t)(frames * 1000 / c->hz);
 }
 uint32_t hal_audio_len_ms(HalAudioClip *c) { return c ? c->len_ms : 0; }
 
@@ -522,7 +547,7 @@ void hal_audio_seek_ms(HalAudioClip *c, uint32_t ms)
     // Streaming decoder: only a restart is exact; treat any seek as "from start".
     (void)ms;
     xSemaphoreTake(s_mtx, portMAX_DELAY);
-    c->rd_pos = 0; c->played = 0;
+    c->rd_pos = 0; c->played = 0; c->stamp_played = 0;
     if (s_cur == c) mp3dec_init(&s_dec);
     xSemaphoreGive(s_mtx);
     s_ws_reset_req = true;   // audio task flushes the stretcher's stale grains
@@ -534,7 +559,7 @@ void hal_audio_set_rate(HalAudioClip *c, float rate)
     if (rate < 0.5f) rate = 0.5f;
     if (rate > 2.0f) rate = 2.0f;
     s_rate = rate;              // audio task reads this; 1.0 bypasses WSOLA
-    wsola_set_rate(&s_ws, rate);
+    if (s_wsp) wsola_set_rate(&s_ws, rate);
 }
 void hal_audio_set_volume(float vol) {   // gain multiplier (1.0 = unity; >1 boosts, may clip)
     if (vol < 0.0f) vol = 0.0f;

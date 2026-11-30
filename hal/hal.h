@@ -45,6 +45,13 @@ bool hal_fs_exists(const char *rel_path);
 // returns the count (capped at max). dirs_only filters to subdirectories.
 int  hal_fs_list(const char *rel_dir, char names[][64], int max, bool dirs_only);
 
+// Atomically write a whole buffer to <SD root>/rel_path: write to "<path>.part"
+// (chunked, like hal_state_save, so a big write can't trip the SD burst abort),
+// create any missing parent directories, then rename over the live file. On any
+// failure the live file is left untouched and no ".part" lingers. Used by the
+// content-OTA version ledger; also handy anywhere a torn file would be bad.
+bool hal_fs_write_atomic(const char *rel_path, const void *data, size_t len);
+
 // --- Streaming file access (for large glyph packs) -----------------------
 // Random-access reads without slurping the whole file — lets the reader stream
 // one ayah at a time so a long surah's pack never has to fit in RAM. Backed by
@@ -123,6 +130,16 @@ void          hal_clock_persist(void);   // save the current epoch (no-op in sim
 // clock authoritative (SYNCED) and persists it. In the sim it shifts the
 // reported time by a stored delta (the host clock isn't touched).
 void          hal_clock_set(int64_t epoch);
+
+// --- Power / battery -----------------------------------------------------
+// The custom mainboard reads the cell through a divider; the devkit and the sim
+// have no gauge. There is no dedicated VBUS/charge-detect pin, so "plugged in"
+// is INFERRED from the voltage trend: a battery on its own can only drift down,
+// so a reading that is rising or holding steady near a full ~4.2 V means
+// external power. Adhan Clock mode uses this to stay docked while plugged.
+int  hal_power_battery_mv(void);    // smoothed cell voltage in mV, or 0 if no gauge
+int  hal_power_battery_pct(void);   // 0..100 state-of-charge estimate, or -1 if unknown
+bool hal_power_is_plugged(void);    // external power present (charging or full on USB)
 
 // --- UI sounds -----------------------------------------------------------
 // Short UI tick for menu scrolling / selection. Cheap and rate-safe; `accent`
@@ -205,6 +222,37 @@ bool        hal_ota_update_available(void);
 // sealed unit force Wi-Fi update mode even if the normal UI is broken.
 bool        hal_recovery_requested(void);
 
+// --- Content / data OTA (SD-card files; engine in core/quran/content.c) ----
+// Updates mushaf content ON THE SD CARD — glyph/timing/tajweed packs, and
+// (Phase 2) reciter audio — over the same Wi-Fi/HTTPS path as firmware OTA, but
+// touching no flash partition. Every file is verified (length + crc) and lands
+// via temp-file + atomic rename, so an interrupted/corrupt download is a no-op
+// that retries, never a torn pack. All simulated/no-op off-device.
+
+// Fetch the content manifest text from the content host into `out` (NUL-term,
+// up to cap-1 bytes). Needs Wi-Fi up. false on any failure.
+bool        hal_content_fetch_manifest(char *out, int cap);
+
+// Download `rel` from the content host to <SD root>/rel, verifying byte count
+// (expect_len, 0 = don't check) and crc (expect_crc, 0 = don't check) before an
+// atomic rename over the live file. true only once the live file is the verified
+// new content. Needs Wi-Fi up. Called per-entry by content_sync().
+bool        hal_content_fetch(const char *rel, uint32_t expect_crc, uint32_t expect_len);
+
+// Settings-driven background sync (mirrors hal_ota_pull): bring Wi-Fi up, pull
+// the manifest, run content_sync(prefix), drop Wi-Fi. prefix NULL = all data
+// packs; "audio/<reciter>/" = one reciter (Phase 2). Progress via the two
+// reporters below. hal_content_progress(): 0..100 running, -1 idle, -2 failed.
+void        hal_content_sync_start(const char *prefix);
+const char *hal_content_status(void);
+int         hal_content_progress(void);
+
+// Boot-time availability probe (mirrors hal_ota_check_start): one-shot, sets
+// hal_content_update_available() if any data pack is newer than the card's or
+// missing, so Settings can badge "Content update".
+void        hal_content_check_start(void);
+bool        hal_content_update_available(void);
+
 // --- Wi-Fi provisioning (SoftAP + captive-portal onboarding) --------------
 // First-run flow: the device raises its own open access point and a captive
 // portal; the user scans the on-screen QR to join it, picks their home network
@@ -226,6 +274,24 @@ const char  *hal_wifi_ap_ssid(void);          // setup AP SSID, for the QR (NULL
 const char  *hal_wifi_ap_pass(void);          // setup AP password, for the QR (NULL/"" = open)
 const char  *hal_wifi_sta_ssid(void);         // the network being joined (NULL if none)
 QnProvState  hal_wifi_prov_state(void);        // poll for the setup scene
+
+// On-device entry (D-pad): scan nearby networks, pick one, type the password on
+// an on-screen keyboard — no phone/portal needed. An alternative to the QR flow,
+// sharing the same NVS store and the same QnProvState for join progress.
+typedef struct {
+    char   ssid[33];   // up to 32 chars + NUL
+    int8_t rssi;       // signal, dBm (closer to 0 = stronger; ~-45 strong, -90 weak)
+    bool   secure;     // true = needs a password (authmode != OPEN)
+} QnWifiAP;
+
+// Blocking 2.4GHz scan; fills up to `max` APs (strongest first, de-duplicated by
+// SSID) and returns the count, or <0 on error. Takes a few seconds.
+int  hal_wifi_scan(QnWifiAP *out, int max);
+
+// Save `ssid`/`pass` to NVS and begin joining that network (non-blocking); watch
+// progress with hal_wifi_prov_state() (CONNECTING -> CONNECTED/FAILED), exactly
+// like the captive-portal path. `pass` may be "" / NULL for an open network.
+void hal_wifi_connect_creds(const char *ssid, const char *pass);
 
 // --- Classroom sync (ESP-NOW peer broadcast) ------------------------------
 // "Follow the Sheikh": a leader device broadcasts its reading position and every

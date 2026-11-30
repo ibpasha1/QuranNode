@@ -23,6 +23,7 @@ esp_err_t st7796s_init(ST7796S *dev, spi_host_device_t host, int freq_hz,
                        int pin_mosi, int pin_clk, int pin_cs,
                        int pin_dc, int pin_rst, int pin_bl);
 esp_err_t st7796s_send_framebuffer(ST7796S *dev, const uint8_t *buf, size_t len);
+esp_err_t st7796s_send_rows(ST7796S *dev, const uint8_t *buf, int y0, int y1);
 esp_err_t st7796s_set_brightness(ST7796S *dev, uint8_t brightness);
 esp_err_t st7796s_display_on(ST7796S *dev);
 esp_err_t st7796s_display_off(ST7796S *dev);

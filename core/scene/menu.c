@@ -124,17 +124,17 @@ void menu_render(Menu *m, Canvas *c)
         } else {
             canvas_hline(c, 8, y + MENU_ITEM_HEIGHT - 3, CANVAS_WIDTH - 16, THEME_GRID);
         }
-        font_draw_string(c, label_x, y + 4, &font_tiny, it->label, text_color);
+        ui_text(c, label_x, y + 4, &ui_font_cap, it->label, text_color);
 
         if (is_header) {
             /* header has no value column */
         } else if (it->value) {
             color_t val_color = is_sel ? THEME_SEL_TEXT : THEME_ACCENT;
-            font_draw_string_right(c, right_x, y + 4, &font_tiny, it->value, val_color);
+            ui_text_right(c, right_x, y + 4, &ui_font_cap, it->value, val_color);
         } else if (it->type == MENU_ITEM_TOGGLE) {
             const char *state = it->data ? "ON" : "OFF";
             color_t color = is_sel ? THEME_SEL_TEXT : (it->data ? THEME_ACTIVE : THEME_DIM);
-            font_draw_string_right(c, right_x, y + 4, &font_tiny, state, color);
+            ui_text_right(c, right_x, y + 4, &ui_font_cap, state, color);
         } else if (it->type == MENU_ITEM_SLIDER) {
             bool is_editing = (idx == m->selected && m->editing);
             int bar_w = 40, bar_x = right_x - bar_w;
@@ -145,9 +145,9 @@ void menu_render(Menu *m, Canvas *c)
             char val_buf[8];
             snprintf(val_buf, sizeof(val_buf), "%d", it->data);
             color_t num_color = is_editing ? THEME_ACTIVE : (is_sel ? THEME_SEL_TEXT : THEME_TEXT);
-            font_draw_string_right(c, bar_x - 4, y + 4, &font_tiny, val_buf, num_color);
+            ui_text_right(c, bar_x - 4, y + 4, &ui_font_cap, val_buf, num_color);
         } else if (it->type == MENU_ITEM_SUBMENU) {
-            font_draw_string_right(c, right_x, y + 4, &font_tiny, ">",
+            ui_text_right(c, right_x, y + 4, &ui_font_cap, ">",
                                    is_sel ? THEME_SEL_TEXT : THEME_DIM);
         }
     }
@@ -164,12 +164,12 @@ void menu_render(Menu *m, Canvas *c)
     // Toast notification overlay
     if (m->toast_frames > 0) {
         m->toast_frames--;
-        int tw = font_string_width(&font_small, m->toast_msg) + 20;
+        int tw = ui_text_width(&ui_font_body, m->toast_msg) + 20;
         int tx = (CANVAS_WIDTH - tw) / 2;
         int ty = CANVAS_HEIGHT - 40;
         canvas_rect_fill(c, tx, ty, tw, 24, THEME_PANEL);
         canvas_rect(c, tx, ty, tw, 24, COLOR_GREEN);
-        font_draw_string_centered(c, ty + 5, &font_small, m->toast_msg, COLOR_GREEN);
+        ui_text_centered(c, ty + 5, &ui_font_body, m->toast_msg, COLOR_GREEN);
     }
 
     // Bottom hint rail (matches the tree menu).

@@ -20,6 +20,7 @@
 // overrides the panel duty and never mutates the saved preference.
 #define BL_DIM_MS    75000u    // idle -> dim to a faint, still-readable level
 #define BL_OFF_MS   300000u    // idle -> backlight off entirely
+#define DOCK_IDLE_MS 30000u    // idle + plugged -> become the Adhan Clock
 
 static uint32_t s_idle_ms;
 static uint8_t  s_bl_state;    // 0 = full (user setting), 1 = dimmed, 2 = off
@@ -35,6 +36,10 @@ static void backlight_wake(void)
 
 static void backlight_service(uint32_t dt_ms)
 {
+    // The Adhan Clock owns the panel while docked (its own day/night dimming),
+    // so the idle manager stays out of its way — no dimming, no blanking.
+    if (scene_get_current() == SCENE_ADHAN_CLOCK) return;
+
     // Keep lit while actively engaged: the main player, OR audio playing from
     // another path (Recite read-along, Library media), OR the mic capturing
     // (your turn in Recite). A silently-read static page still dims — that's
@@ -53,6 +58,19 @@ static void backlight_service(uint32_t dt_ms)
         hal_set_brightness(dim);
         s_bl_state = 1;
     }
+}
+
+// Adhan Clock dock: when the toggle is on and the unit is plugged in (voltage
+// heuristic), a Home screen left idle for DOCK_IDLE_MS becomes the prayer clock.
+// Only from Home, so we never yank the user out of reading/playback; the clock
+// scene itself drops back to Home the moment power or a button says so.
+static void dock_service(void)
+{
+    if (!g_prefs.adhan_clock) return;
+    if (scene_get_current() != SCENE_HOME) return;
+    if (!hal_power_is_plugged()) return;
+    if (s_idle_ms < DOCK_IDLE_MS) return;
+    scene_switch(SCENE_ADHAN_CLOCK);
 }
 
 void app_init(void)
@@ -75,6 +93,7 @@ void app_tick(uint32_t dt_ms)
     tglearn_service();   // day rollover + debounced tafsir-game saves
     scene_tick(dt_ms);   // e.g. the reader advances its audio playhead + highlight
     backlight_service(dt_ms);   // dim/blank the panel when idle to save the battery
+    dock_service();             // plugged + idle on Home -> Adhan Clock
 }
 
 void app_input(InputEvent ev)

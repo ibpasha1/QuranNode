@@ -32,8 +32,14 @@ static int s_row;      // 0 type, 1 which, 2 order, 3 start
 
 static void toast(const char *m) { s_toast = m; s_toast_ttl = 90; }
 
+// Where BACK returns to: the Learn hub (or Lessons) when launched from there,
+// else Home.
+static SceneID s_back = SCENE_HOME;
+
 static void on_enter(void)
 {
+    SceneID r = scene_take_return();
+    s_back = (r == SCENE_COUNT) ? SCENE_HOME : r;
     s_mode = tglearn_scope().kind == TGL_SCOPE_NONE ? PICK : DASH;
     s_toast_ttl = 0;
     // Seed the picker from the current target so it opens where you left off.
@@ -77,15 +83,15 @@ static void render_dash(Canvas *c)
 
     char label[32];
     tglearn_scope_label(label, sizeof label);
-    font_draw_string(c, hx + 10, hy + 8, &font_medium, label, THEME_TITLE);
+    ui_text(c, hx + 10, hy + 8, &ui_font_title, label, THEME_TITLE);
     if (tglearn_scope().reverse)
-        font_draw_string_right(c, hx + hw - 10, hy + 12, &font_tiny, "REVERSE", THEME_LABEL);
+        ui_text_right(c, hx + hw - 10, hy + 12, &ui_font_cap, "REVERSE", THEME_LABEL);
 
     canvas_progress_bar(c, hx + 10, hy + 36, hw - 20, 6, frac, THEME_ACCENT, THEME_GRID);
     char sub[44];
     snprintf(sub, sizeof sub, "%d / %d ayat  %d%%", st->scope_done, st->scope_total,
              (int)(frac * 100.f + 0.5f));
-    font_draw_string(c, hx + 10, hy + 50, &font_tiny, sub, THEME_TEXT);
+    ui_text(c, hx + 10, hy + 50, &ui_font_cap, sub, THEME_TEXT);
 
     // Three little counters: studied / mastered / due.
     const int y = 116, h = 40, w = (CANVAS_WIDTH - 20) / 3;
@@ -99,10 +105,10 @@ static void render_dash(Canvas *c)
         canvas_rect_fill(c, x, y, w - 3, h, THEME_PANEL);
         canvas_rect(c, x, y, w - 3, h, THEME_GRID);
         char num[12]; snprintf(num, sizeof num, "%d", cells[i].v);
-        int nx = x + (w - 3 - font_string_width(&font_medium, num)) / 2;
-        font_draw_string(c, nx, y + 6, &font_medium, num, cells[i].v ? cells[i].col : THEME_DIM);
-        int tx = x + (w - 3 - font_string_width(&font_tiny, cells[i].n)) / 2;
-        font_draw_string(c, tx, y + 26, &font_tiny, cells[i].n, THEME_LABEL);
+        int nx = x + (w - 3 - ui_text_width(&ui_font_title, num)) / 2;
+        ui_text(c, nx, y + 6, &ui_font_title, num, cells[i].v ? cells[i].col : THEME_DIM);
+        int tx = x + (w - 3 - ui_text_width(&ui_font_cap, cells[i].n)) / 2;
+        ui_text(c, tx, y + 26, &ui_font_cap, cells[i].n, THEME_LABEL);
     }
 
     // Call to action.
@@ -111,26 +117,26 @@ static void render_dash(Canvas *c)
     const char *big = due > 0 ? "Review meanings"
                     : avail > 0 ? "Learn meanings"
                                 : "All caught up";
-    font_draw_string_centered(c, cy, &font_medium, big,
+    ui_text_centered(c, cy, &ui_font_title, big,
                               due > 0 ? THEME_BADGE : avail > 0 ? THEME_ACCENT : THEME_ACTIVE);
     char line2[40];
     if (due > 0)        snprintf(line2, sizeof line2, "%d ayat waiting", due);
     else if (avail > 0) snprintf(line2, sizeof line2, "%d new in this target", avail);
     else                snprintf(line2, sizeof line2, "nothing due right now");
-    font_draw_string_centered(c, cy + 24, &font_tiny, line2, THEME_DIM);
+    ui_text_centered(c, cy + 24, &ui_font_cap, line2, THEME_DIM);
 
     if (st->answered > 0) {
         char acc[40];
         snprintf(acc, sizeof acc, "lifetime %u / %u correct", st->correct, st->answered);
-        font_draw_string_centered(c, cy + 44, &font_tiny, acc, THEME_LABEL);
+        ui_text_centered(c, cy + 44, &ui_font_cap, acc, THEME_LABEL);
     }
 
     if (s_toast_ttl > 0 && s_toast) {
-        int tw = font_string_width(&font_tiny, s_toast) + 16;
+        int tw = ui_text_width(&ui_font_cap, s_toast) + 16;
         int tx = (CANVAS_WIDTH - tw) / 2, ty = CANVAS_HEIGHT - THEME_KEYBAR_H - 22;
         canvas_rect_fill(c, tx, ty, tw, 14, THEME_PANEL);
         canvas_rect(c, tx, ty, tw, 14, THEME_ACCENT);
-        font_draw_string_centered(c, ty + 4, &font_tiny, s_toast, THEME_ACCENT);
+        ui_text_centered(c, ty + 4, &ui_font_cap, s_toast, THEME_ACCENT);
     }
 
     KeyChip chips[3] = {
@@ -178,9 +184,9 @@ static void render_pick(Canvas *c)
     if (total > 0) {
         char t[48];
         snprintf(t, sizeof t, "%d ayat  ~%d new a day", total, tglearn_new_per_day());
-        font_draw_string(c, 12, 172, &font_tiny, t, THEME_LABEL);
+        ui_text(c, 12, 172, &ui_font_cap, t, THEME_LABEL);
     }
-    font_draw_string(c, 12, 190, &font_tiny,
+    ui_text(c, 12, 190, &ui_font_cap,
                      "Learn what each ayah means, word by word.", THEME_DIM);
 
     KeyChip chips[3] = {
@@ -250,7 +256,7 @@ static void on_input(InputEvent e)
             break;
         case INPUT_BTN_BACK:
             // Refuse to leave with no target — the dashboard would be empty.
-            if (tglearn_scope().kind == TGL_SCOPE_NONE) scene_switch(SCENE_HOME);
+            if (tglearn_scope().kind == TGL_SCOPE_NONE) scene_switch(s_back);
             else s_mode = DASH;
             break;
         default: break;
@@ -273,7 +279,7 @@ static void on_input(InputEvent e)
     case INPUT_BTN_BACK:
     case INPUT_BTN_MENU:
         tglearn_flush();
-        scene_switch(SCENE_HOME);
+        scene_switch(s_back);
         break;
     default: break;
     }

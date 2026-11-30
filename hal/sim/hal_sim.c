@@ -6,6 +6,8 @@
 // here in M0 and filled in at M1a (dr_mp3 + SoundTouch).
 #include "hal.h"
 #include "canvas.h"
+#include "content.h"
+#include "crc32.h"
 #include <SDL2/SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -163,7 +165,58 @@ bool hal_input_poll(InputEvent *out)
 uint32_t plat_millis(void) { return SDL_GetTicks(); }
 
 // --- Wall clock (host time) ------------------------------------------------
-int64_t hal_wall_clock(void) { return (int64_t)time(NULL); }
+// A manual set (hal_clock_set) shifts the reported time by a delta rather than
+// touching the host clock — enough to exercise the offline "set the time" UI.
+static int64_t s_clk_delta;
+int64_t hal_wall_clock(void) { return (int64_t)time(NULL) + s_clk_delta; }
+void hal_clock_set(int64_t epoch) { s_clk_delta = epoch - (int64_t)time(NULL); }
+
+// --- Wi-Fi provisioning (sim: no radio; just enough state to preview the UI) --
+static QnProvState s_sim_prov = QN_PROV_IDLE;
+static char        s_sim_sta[33];      // the network a dpad connect joined
+static int         s_sim_connecting;   // polls remaining before we report CONNECTED
+bool hal_wifi_have_creds(void) { return true; }   // sim never needs onboarding
+void hal_wifi_provision_start(void) { s_sim_prov = QN_PROV_AP; }
+void hal_wifi_provision_stop(void)  { s_sim_prov = QN_PROV_IDLE; }
+const char *hal_wifi_ap_ssid(void)  { return "PalmQuran-SIM"; }
+const char *hal_wifi_ap_pass(void)  { return "palmquran"; }
+const char *hal_wifi_sta_ssid(void) { return s_sim_sta[0] ? s_sim_sta : NULL; }
+
+QnProvState hal_wifi_prov_state(void)
+{
+    // Exercise the "Connecting..." UI for ~half a second, then succeed.
+    if (s_sim_connecting > 0 && --s_sim_connecting == 0) s_sim_prov = QN_PROV_CONNECTED;
+    return s_sim_prov;
+}
+
+// Canned network list so the on-device entry flow is fully clickable in the sim.
+int hal_wifi_scan(QnWifiAP *out, int max)
+{
+    static const QnWifiAP fake[] = {
+        { "HomeWiFi",     -42, true  },
+        { "Neighbour_5G", -61, true  },
+        { "CoffeeShop",   -78, false },
+        { "Masjid-Guest", -83, true  },
+    };
+    int n = (int)(sizeof fake / sizeof fake[0]);
+    if (n > max) n = max;
+    for (int i = 0; i < n; i++) out[i] = fake[i];
+    return n;
+}
+
+void hal_wifi_connect_creds(const char *ssid, const char *pass)
+{
+    (void)pass;
+    snprintf(s_sim_sta, sizeof s_sim_sta, "%s", ssid ? ssid : "");
+    s_sim_connecting = 30;             // ~0.5s of "Connecting..." at 60fps
+    s_sim_prov = QN_PROV_CONNECTING;
+}
+
+// Power: the sim has no cell. Report a nearly-full, plugged "desk dock" so the
+// Adhan Clock flow (and its battery indicator) is fully previewable.
+int  hal_power_battery_mv(void)  { return 4080; }
+int  hal_power_battery_pct(void) { return 92; }
+bool hal_power_is_plugged(void)  { return true; }
 
 // The host always has a real clock, and nothing needs carrying across runs.
 QnClockSource hal_clock_source(void) { return QN_CLOCK_SYNCED; }
@@ -254,6 +307,34 @@ int hal_fs_list(const char *rel, char names[][64], int max, bool dirs_only)
     return n;
 }
 
+// Create every missing parent directory of an SD-relative path (mkdir -p of the
+// dirname). Best-effort: existing dirs and races are fine.
+static void sim_mkparents(const char *rel)
+{
+    char path[512]; sd_path(path, sizeof(path), rel);
+    for (char *p = path + 1; *p; p++) {
+        if (*p == '/') { *p = '\0'; mkdir(path, 0755); *p = '/'; }
+    }
+}
+
+bool hal_fs_write_atomic(const char *rel, const void *data, size_t len)
+{
+    sim_mkparents(rel);
+    char path[512], tmp[540];
+    sd_path(path, sizeof(path), rel);
+    snprintf(tmp, sizeof(tmp), "%s.part", path);
+    FILE *f = fopen(tmp, "wb");
+    if (!f) return false;
+    bool ok = fwrite(data, 1, len, f) == len;
+    fflush(f);
+    fclose(f);
+    // FAT rename won't clobber an existing file; match that on the host so the
+    // sim exercises the same remove-then-rename the device does.
+    if (ok) { remove(path); ok = rename(tmp, path) == 0; }
+    if (!ok) remove(tmp);
+    return ok;
+}
+
 // --- Persistent state (files under ./sdcard/state) -----------------------
 bool hal_state_save(const char *name, const void *data, size_t len)
 {
@@ -274,6 +355,37 @@ bool hal_state_load(const char *name, void *buf, size_t cap, size_t *out_len)
     size_t n = fread(buf, 1, cap, f);
     fclose(f);
     if (out_len) *out_len = n;
+    return true;
+}
+
+// --- Classroom sync (sim: a shared file so two instances actually follow) --
+// No radio in the sim, so the "broadcast" is just the latest QnSyncMsg written
+// to state/circle_sync.bin. Two simulator instances share ./sdcard (the repo
+// folder), so running one as leader and one as follower genuinely syncs. We
+// skip our own writes (my_seq) and anything not newer than what we've consumed.
+static uint32_t s_mesh_seen_seq = 0;   // highest seq this instance has consumed
+static uint32_t s_mesh_my_seq  = 0;    // highest seq this instance has broadcast
+
+void hal_mesh_start(void) {}
+void hal_mesh_stop(void)  {}
+
+void hal_mesh_broadcast(const QnSyncMsg *m)
+{
+    if (!m) return;
+    s_mesh_my_seq = m->seq;
+    hal_state_save("circle_sync.bin", m, sizeof *m);
+}
+
+bool hal_mesh_poll(QnSyncMsg *out)
+{
+    QnSyncMsg m; size_t n = 0;
+    if (!hal_state_load("circle_sync.bin", &m, sizeof m, &n) || n != sizeof m)
+        return false;
+    if (m.magic != QN_SYNC_MAGIC || m.version != QN_SYNC_VERSION) return false;
+    if (m.seq == s_mesh_my_seq) return false;    // don't follow our own broadcast
+    if (m.seq <= s_mesh_seen_seq) return false;  // stale / already consumed
+    s_mesh_seen_seq = m.seq;
+    if (out) *out = m;
     return true;
 }
 
@@ -369,6 +481,106 @@ const char *hal_ota_status(void)
 bool hal_ota_boot_check(void) { return false; }   // no auto-update in the sim
 void hal_ota_apply(void) { printf("[sim] OTA apply (no-op)\n"); }
 bool hal_recovery_requested(void) { return false; }
+
+// Background boot check. Honest by default (no real network in the sim), but set
+// QN_FAKE_UPDATE=1 to exercise the Home badge/popup + Settings availability flow.
+static uint32_t s_check_t0 = 0;
+static bool s_check_on = false;
+void hal_ota_check_start(void)
+{
+    s_check_on = true;
+    s_check_t0 = SDL_GetTicks();
+    printf("[sim] OTA background check (no-op%s)\n",
+           getenv("QN_FAKE_UPDATE") ? "; QN_FAKE_UPDATE demo armed" : "");
+}
+bool hal_ota_update_available(void)
+{
+    if (!s_check_on || !getenv("QN_FAKE_UPDATE")) return false;
+    return (SDL_GetTicks() - s_check_t0) > 3000;   // "found" a few seconds in
+}
+
+// --- Content / data OTA (sim) --------------------------------------------
+// Source content from a local directory ($QN_CONTENT_DIR, default "dist") that
+// mirrors the on-device content host: a content.manifest plus the files it
+// lists at their SD-relative paths. This lets the whole verified/atomic sync
+// run under `make run` with no network — point QN_CONTENT_DIR at a folder of
+// updated packs and the sim installs them into ./sdcard exactly as the device
+// would from a GitHub release.
+static char s_content_status[64];
+static int  s_content_prog = -1;
+
+static const char *content_dir(void)
+{
+    const char *d = getenv("QN_CONTENT_DIR");
+    return (d && *d) ? d : "dist";
+}
+
+bool hal_content_fetch_manifest(char *out, int cap)
+{
+    char p[600]; snprintf(p, sizeof(p), "%s/content.manifest", content_dir());
+    FILE *f = fopen(p, "rb");
+    if (!f) return false;
+    size_t n = fread(out, 1, (size_t)cap - 1, f);
+    fclose(f);
+    out[n] = '\0';
+    return n > 0;
+}
+
+bool hal_content_fetch(const char *rel, uint32_t expect_crc, uint32_t expect_len)
+{
+    char src[700]; snprintf(src, sizeof(src), "%s/%s", content_dir(), rel);
+    FILE *f = fopen(src, "rb");
+    if (!f) return false;
+    fseek(f, 0, SEEK_END);
+    long sz = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    if (sz < 0) { fclose(f); return false; }
+    uint8_t *buf = malloc((size_t)sz);
+    if (!buf) { fclose(f); return false; }
+    size_t n = fread(buf, 1, (size_t)sz, f);
+    fclose(f);
+    bool ok = (n == (size_t)sz) &&
+              (expect_len == 0 || n == expect_len) &&
+              (expect_crc == 0 || qn_crc32(buf, n) == expect_crc) &&
+              hal_fs_write_atomic(rel, buf, n);
+    free(buf);
+    return ok;
+}
+
+void hal_content_sync_start(const char *prefix)
+{
+    char *m = malloc(1 << 16);
+    if (!m) { snprintf(s_content_status, sizeof(s_content_status), "Out of memory");
+              s_content_prog = -2; return; }
+    if (!hal_content_fetch_manifest(m, 1 << 16)) {
+        snprintf(s_content_status, sizeof(s_content_status), "No content source");
+        s_content_prog = -2; free(m); return;
+    }
+    s_content_prog = 0;
+    ContentSyncResult r = content_sync(m, prefix, NULL);
+    snprintf(s_content_status, sizeof(s_content_status),
+             r.failed ? "%d updated, %d failed" : "Up to date (%d new)",
+             r.fetched, r.failed);
+    s_content_prog = r.failed ? -2 : 100;
+    printf("[sim] content sync: checked=%d uptodate=%d fetched=%d failed=%d\n",
+           r.checked, r.uptodate, r.fetched, r.failed);
+    free(m);
+}
+
+const char *hal_content_status(void) { return s_content_status[0] ? s_content_status : NULL; }
+int hal_content_progress(void) { return s_content_prog; }
+
+void hal_content_check_start(void) { /* availability is computed on demand below */ }
+
+bool hal_content_update_available(void)
+{
+    if (!getenv("QN_CONTENT_DIR")) return false;   // honest no-op unless a source is set
+    char *m = malloc(1 << 16);
+    if (!m) return false;
+    bool a = hal_content_fetch_manifest(m, 1 << 16) && content_update_available(m, NULL);
+    free(m);
+    return a;
+}
 
 // Audio (hal_audio_*) lives in hal/sim/audio_sim.cpp — dr_mp3 decode + SoundTouch
 // pitch-preserving time-stretch + SDL playback.

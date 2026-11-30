@@ -131,8 +131,13 @@ static color_t tier_color(int t)
     }
 }
 
+// Where BACK returns to: the Learn hub when launched from there, else Home.
+static SceneID s_back = SCENE_HOME;
+
 static void on_enter(void)
 {
+    SceneID r = scene_take_return();
+    s_back = (r == SCENE_COUNT) ? SCENE_HOME : r;
     s_mode = hifz_scope().kind == HZ_SCOPE_NONE ? PICK_TARGET : VIEW;
     s_sel = 0;
     s_toast = 0;
@@ -158,11 +163,11 @@ static void render_hero(Canvas *c, const HifzStats *k)
 
     char label[32];
     hifz_scope_label(label, sizeof label);
-    font_draw_string(c, hx + 10, hy + 8, &font_medium, label, THEME_TITLE);
+    ui_text(c, hx + 10, hy + 8, &ui_font_title, label, THEME_TITLE);
 
     HifzScope sc = hifz_scope();
     if (sc.reverse)
-        font_draw_string_right(c, hx + hw - 10, hy + 12, &font_tiny,
+        ui_text_right(c, hx + hw - 10, hy + 12, &ui_font_cap,
                                "REVERSE", THEME_LABEL);
 
     canvas_progress_bar(c, hx + 10, hy + 36, hw - 20, 6, k->scope_frac,
@@ -171,7 +176,7 @@ static void render_hero(Canvas *c, const HifzStats *k)
     char sub[44];
     snprintf(sub, sizeof sub, "%d / %d ayat  %d%%", k->scope_done, k->scope_total,
              (int)(k->scope_frac * 100.f + 0.5f));
-    font_draw_string(c, hx + 10, hy + 50, &font_tiny, sub, THEME_TEXT);
+    ui_text(c, hx + 10, hy + 50, &ui_font_cap, sub, THEME_TEXT);
 
     char right[32];
     if (k->have_day && k->streak > 0)
@@ -179,7 +184,7 @@ static void render_hero(Canvas *c, const HifzStats *k)
                  k->streak, k->streak == 1 ? "" : "s");
     else
         snprintf(right, sizeof right, "%d portions", k->portions);
-    font_draw_string_right(c, hx + hw - 10, hy + 50, &font_tiny, right, THEME_DIM);
+    ui_text_right(c, hx + hw - 10, hy + 50, &ui_font_cap, right, THEME_DIM);
 }
 
 static void render_tier_strip(Canvas *c, const HifzPlan *pl)
@@ -196,8 +201,8 @@ static void render_tier_strip(Canvas *c, const HifzPlan *pl)
         canvas_rect(c, x, y, w - 3, h, THEME_GRID);
         char s[20];
         snprintf(s, sizeof s, "%s %d", cells[i].n, cells[i].v);
-        int tx = x + (w - 3 - font_string_width(&font_tiny, s)) / 2;
-        font_draw_string(c, tx, y + 8, &font_tiny, s,
+        int tx = x + (w - 3 - ui_text_width(&ui_font_cap, s)) / 2;
+        ui_text(c, tx, y + 8, &ui_font_cap, s,
                          cells[i].v ? tier_color(cells[i].tier) : THEME_DIM);
     }
 }
@@ -208,7 +213,7 @@ static void render_list(Canvas *c)
         const char *msg = hifz_plan()->sabaq_blocked
                         ? "Review is caught up tomorrow"
                         : "Nothing due — well done";
-        font_draw_string_centered(c, LIST_TOP + 40, &font_small, msg, THEME_DIM);
+        ui_text_centered(c, LIST_TOP + 40, &ui_font_body, msg, THEME_DIM);
         return;
     }
 
@@ -232,7 +237,7 @@ static void render_list(Canvas *c)
             // stranded at the bottom with nothing under it reads as a bug.
             if (y + 11 + ROW_H > LIST_BOT) break;
             last_tier = r->tier;
-            font_draw_string(c, 12, y, &font_tiny, tier_name(r->tier),
+            ui_text(c, 12, y, &ui_font_cap, tier_name(r->tier),
                              tier_color(r->tier));
             y += 11;
         }
@@ -246,7 +251,7 @@ static void render_list(Canvas *c)
 
         char ref[24];
         hifz_portion_label(r->portion, ref, sizeof ref);
-        font_draw_string(c, 20, y + (ROW_H - 14) / 2, &font_small, ref, fg);
+        ui_text(c, 20, y + (ROW_H - 14) / 2, &ui_font_body, ref, fg);
 
         // Right side: how solid it is, and how late.
         char det[24];
@@ -257,8 +262,8 @@ static void render_list(Canvas *c)
         else
             snprintf(det, sizeof det, "box %d", p->box);
         color_t dc = sel ? THEME_SEL_TEXT : (r->overdue ? THEME_BADGE : THEME_DIM);
-        font_draw_string_right(c, CANVAS_WIDTH - 20, y + (ROW_H - 7) / 2,
-                               &font_tiny, det, dc);
+        ui_text_right(c, CANVAS_WIDTH - 20, y + (ROW_H - 7) / 2,
+                               &ui_font_cap, det, dc);
         y += ROW_H + ROW_GAP;
     }
 }
@@ -285,7 +290,7 @@ static void render_view(Canvas *c)
     char done[32];
     snprintf(done, sizeof done, "%d of %d done today", pl->done_today,
              pl->total_today);
-    font_draw_string(c, 20, fy + 5, &font_tiny, done, THEME_LABEL);
+    ui_text(c, 20, fy + 5, &ui_font_cap, done, THEME_LABEL);
     if (pl->total_today > 0) {
         float f = (float)pl->done_today / (float)pl->total_today;
         canvas_progress_bar(c, 20, fy + 18, CANVAS_WIDTH - 40, 5, f,
@@ -295,31 +300,31 @@ static void render_view(Canvas *c)
     const int sy = 428;
     if (pl->sabaq_blocked) {
         // The single most important message this screen can show.
-        font_draw_string_centered(c, sy, &font_tiny,
+        ui_text_centered(c, sy, &ui_font_cap,
                                   "Finish review before starting new material",
                                   THEME_BADGE);
     } else if (!pl->have_day) {
-        font_draw_string_centered(c, sy, &font_tiny,
+        ui_text_centered(c, sy, &ui_font_cap,
                                   "No date - plan is in cycle order", THEME_BADGE);
     } else if (pl->manzil_backlog > 0) {
         char b[40];
         snprintf(b, sizeof b, "%d more manzil waiting after today",
                  pl->manzil_backlog);
-        font_draw_string_centered(c, sy, &font_tiny, b, THEME_DIM);
+        ui_text_centered(c, sy, &ui_font_cap, b, THEME_DIM);
     } else if (pl->new_available && pl->n_sabaq == 0) {
-        font_draw_string_centered(c, sy, &font_tiny,
+        ui_text_centered(c, sy, &ui_font_cap,
                                   "Press NEW to start today's portion", THEME_ACCENT);
     } else {
-        font_draw_string_centered(c, sy, &font_tiny,
+        ui_text_centered(c, sy, &ui_font_cap,
                                   "Press > for your memorization map", THEME_DIM);
     }
 
     if (s_toast > 0 && s_toast_msg) {
-        int tw = font_string_width(&font_tiny, s_toast_msg) + 16;
+        int tw = ui_text_width(&ui_font_cap, s_toast_msg) + 16;
         int tx = (CANVAS_WIDTH - tw) / 2, ty = CANVAS_HEIGHT - THEME_KEYBAR_H - 20;
         canvas_rect_fill(c, tx, ty, tw, 14, THEME_PANEL);
         canvas_rect(c, tx, ty, tw, 14, THEME_ACCENT);
-        font_draw_string_centered(c, ty + 4, &font_tiny, s_toast_msg, THEME_ACCENT);
+        ui_text_centered(c, ty + 4, &ui_font_cap, s_toast_msg, THEME_ACCENT);
     }
 
     KeyChip chips[6] = {
@@ -341,8 +346,8 @@ static void render_grade(Canvas *c)
 
     char ref[24];
     hifz_portion_label(s_rows[s_grade_task].portion, ref, sizeof ref);
-    font_draw_string_centered(c, 60, &font_medium, ref, THEME_TEXT);
-    font_draw_string_centered(c, 92, &font_tiny,
+    ui_text_centered(c, 60, &ui_font_title, ref, THEME_TEXT);
+    ui_text_centered(c, 92, &ui_font_cap,
                               "Grade it from memory, not from the page",
                               THEME_DIM);
 
@@ -359,8 +364,8 @@ static void render_grade(Canvas *c)
             canvas_rect(c, 20, y, CANVAS_WIDTH - 40, 44, THEME_GRID);
         }
         color_t fg = sel ? THEME_SEL_TEXT : THEME_TEXT;
-        font_draw_string(c, 34, y + 8, &font_small, L[i], fg);
-        font_draw_string(c, 34, y + 28, &font_tiny, H[i],
+        ui_text(c, 34, y + 8, &ui_font_body, L[i], fg);
+        ui_text(c, 34, y + 28, &ui_font_cap, H[i],
                          sel ? THEME_SEL_TEXT : THEME_DIM);
     }
 
@@ -392,10 +397,10 @@ static void render_pick(Canvas *c)
 
     // Explain the default rather than leaving it mysterious: nearly everyone
     // memorizing Juz Amma starts at An-Nas because the short surahs are there.
-    font_draw_string(c, 12, 170, &font_tiny,
+    ui_text(c, 12, 170, &ui_font_cap,
                      "Last to first is the usual way through Juz 30 --",
                      THEME_DIM);
-    font_draw_string(c, 12, 182, &font_tiny,
+    ui_text(c, 12, 182, &ui_font_cap,
                      "the short surahs come first that way.", THEME_DIM);
 
     int total = 0;
@@ -413,7 +418,7 @@ static void render_pick(Canvas *c)
         char t[48];
         int per = hifz_cfg_new_words();
         snprintf(t, sizeof t, "%d ayat  ~%d words a day", total, per);
-        font_draw_string(c, 12, 206, &font_tiny, t, THEME_LABEL);
+        ui_text(c, 12, 206, &ui_font_cap, t, THEME_LABEL);
     }
 
     KeyChip chips[3] = {
@@ -450,15 +455,15 @@ static void render_map(Canvas *c)
     int gy = MAP_Y + 20 * MAP_PITCH + 6;
     char s[40];
     snprintf(s, sizeof s, "%d ayat memorized", k->memorized_ayat);
-    font_draw_string(c, 12, gy, &font_tiny, s, THEME_LABEL);
-    font_draw_string_right(c, CANVAS_WIDTH - 12, gy, &font_tiny,
+    ui_text(c, 12, gy, &ui_font_cap, s, THEME_LABEL);
+    ui_text_right(c, CANVAS_WIDTH - 12, gy, &ui_font_cap,
                            "coral = review", THEME_BADGE);
 
     int ly = gy + 14;
-    font_draw_string(c, 12, ly, &font_tiny, "WEAK SPOTS", THEME_LABEL);
+    ui_text(c, 12, ly, &ui_font_cap, "WEAK SPOTS", THEME_LABEL);
     ly += 12;
     if (s_nweak == 0) {
-        font_draw_string_centered(c, ly + 24, &font_small,
+        ui_text_centered(c, ly + 24, &ui_font_body,
             hifz_scope().kind == HZ_SCOPE_NONE ? "Set a target first"
                                                : "Nothing weak - masha'Allah",
             THEME_DIM);
@@ -474,8 +479,8 @@ static void render_map(Canvas *c)
             color_t fg = sel ? THEME_SEL_TEXT : THEME_TEXT;
             char ref[16];
             snprintf(ref, sizeof ref, "%d:%d", s_weak[i].surah, s_weak[i].ayah);
-            font_draw_string(c, 20, ry + 3, &font_small, ref, fg);
-            font_draw_string_right(c, CANVAS_WIDTH - 20, ry + 5, &font_tiny,
+            ui_text(c, 20, ry + 3, &ui_font_body, ref, fg);
+            ui_text_right(c, CANVAS_WIDTH - 20, ry + 5, &ui_font_cap,
                                    s_weak[i].lapsed ? "lapsed" : "shaky",
                                    sel ? THEME_SEL_TEXT
                                        : (s_weak[i].lapsed ? THEME_BADGE : THEME_DIM));
@@ -545,6 +550,7 @@ static void on_input(InputEvent e)
     if (e.type == INPUT_BTN_MODE) {
         hal_audio_click(true);
         hifz_flush();
+        scene_set_return(SCENE_HIFZ);   // Meanings' BACK returns to Lessons
         scene_switch(SCENE_TAFSIR);
         return;
     }
@@ -620,7 +626,7 @@ static void on_input(InputEvent e)
             break;
         case INPUT_BTN_BACK:
             // Refuse to leave with no target — there'd be nothing to show.
-            if (hifz_scope().kind == HZ_SCOPE_NONE) scene_switch(SCENE_HOME);
+            if (hifz_scope().kind == HZ_SCOPE_NONE) scene_switch(s_back);
             else s_mode = s_pick_ret;
             break;
         default: break;
@@ -674,7 +680,7 @@ static void on_input(InputEvent e)
     case INPUT_BTN_BACK:
     case INPUT_BTN_MENU:
         hifz_flush();
-        scene_switch(SCENE_HOME);
+        scene_switch(s_back);
         break;
     default: break;
     }

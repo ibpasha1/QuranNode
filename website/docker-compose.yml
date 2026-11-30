@@ -1,0 +1,19 @@
+services:
+  web:
+    build: .
+    image: palmquran-web
+    container_name: mpq-web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_PATH: /data/orders.db
+    volumes:
+      # Named volume keeps the SQLite database across rebuilds/restarts.
+      # Prefer a bind mount (e.g. ./data:/data) if you want the file on the host for backups.
+      - mpq-data:/data
+
+volumes:
+  mpq-data:

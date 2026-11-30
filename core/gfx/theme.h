@@ -1,6 +1,7 @@
 #pragma once
 #include "canvas.h"
 #include "font.h"
+#include "ui_font.h"
 #include "input.h"
 
 // ---------------------------------------------------------------------------

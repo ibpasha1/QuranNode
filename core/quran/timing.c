@@ -36,6 +36,17 @@ bool timing_open(TimingTable *t, int surah)
         t->idx[i].words_off = (uint32_t)off;
         off += (size_t)nw * 8;   // n_words x (u32,u32)
     }
+    // Optional trailer: the word each segment recites. Dropped whole if it
+    // doesn't cover every ayah, so a truncated file degrades to "unknown".
+    if (off + 4 <= t->len && memcmp(t->data + off, "QNWI", 4) == 0) {
+        off += 4;
+        t->wno_off = calloc(t->n_ayat, sizeof(*t->wno_off));
+        for (int i = 0; t->wno_off && i < t->n_ayat; i++) {
+            t->wno_off[i] = (uint32_t)off;
+            off += t->idx[i].n_words;
+        }
+        if (off > t->len) { free(t->wno_off); t->wno_off = NULL; }
+    }
     QN_LOGI(TAG, "timings surah %d: %d ayat", t->surah, t->n_ayat);
     return true;
 }
@@ -43,6 +54,7 @@ bool timing_open(TimingTable *t, int surah)
 void timing_close(TimingTable *t)
 {
     if (t->idx) free(t->idx);
+    if (t->wno_off) free(t->wno_off);
     if (t->data) free(t->data);
     memset(t, 0, sizeof(*t));
 }
@@ -82,11 +94,22 @@ int timing_active_word(const TimingTable *t, int ayah, uint32_t pos_ms)
 
     // Before the first word starts.
     if (pos_ms < rd32(base)) return -1;
-    for (int w = 0; w < n; w++) {
-        uint32_t s = rd32(base + (size_t)w * 8);
-        uint32_t e = rd32(base + (size_t)w * 8 + 4);
-        if (pos_ms >= s && pos_ms < e) return w;
-    }
-    // Past the last word's end: keep it highlighted until the clip finishes.
-    return n - 1;
+    // The word in progress is the last one that has STARTED. Matching only
+    // inside [start,end) fell through to the final word whenever the playhead
+    // sat in the silence between two segments (a 20ms gap after ~6% of words,
+    // whole seconds at a mid-ayah breath), flashing the highlight to the end
+    // of the ayah and back. Segments can be slightly out of order, so scan
+    // them all rather than stopping at the first later start.
+    int cur = 0;
+    for (int w = 1; w < n; w++)
+        if (pos_ms >= rd32(base + (size_t)w * 8)) cur = w;
+    return cur;
+}
+
+int timing_segment_word(const TimingTable *t, int ayah, int seg)
+{
+    if (!t->data || !t->wno_off) return -1;
+    int i = find_ayah(t, ayah);
+    if (i < 0 || seg < 0 || seg >= t->idx[i].n_words) return -1;
+    return (int)t->data[t->wno_off[i] + seg] - 1;   // stored 1-based, 0 = unknown
 }
