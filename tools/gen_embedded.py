@@ -24,6 +24,7 @@ ASSETS = [
     ("qn_pack_lg",  "packs/reader_lg/1.qgp"),
     ("qn_pack_lg_tj",  "packs/reader_lg_tj/1.qgp"),
     ("qn_qtm1",  "quran/timings/1.qtm"),
+    ("qn_trans1", "quran/trans/1.qtr"),
     ("qn_mp3_1", "audio/abdulbasit/1/1.mp3"),
     ("qn_mp3_2", "audio/abdulbasit/1/2.mp3"),
     ("qn_mp3_3", "audio/abdulbasit/1/3.mp3"),

@@ -66,6 +66,7 @@ static void backlight_service(uint32_t dt_ms)
 // scene itself drops back to Home the moment power or a button says so.
 static void dock_service(void)
 {
+    if (hal_device_edition() != QN_EDITION_ADHAN) return;   // Standard edition: never docks
     if (!g_prefs.adhan_clock) return;
     if (scene_get_current() != SCENE_HOME) return;
     if (!hal_power_is_plugged()) return;

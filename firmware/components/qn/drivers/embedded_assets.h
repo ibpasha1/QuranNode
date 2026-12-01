@@ -9,6 +9,8 @@ extern const uint8_t qn_pack_lg_tj[];
 extern const size_t qn_pack_lg_tj_len;
 extern const uint8_t qn_qtm1[];
 extern const size_t qn_qtm1_len;
+extern const uint8_t qn_trans1[];
+extern const size_t qn_trans1_len;
 extern const uint8_t qn_mp3_1[];
 extern const size_t qn_mp3_1_len;
 extern const uint8_t qn_mp3_2[];

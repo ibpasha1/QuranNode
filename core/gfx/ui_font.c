@@ -75,18 +75,29 @@ int ui_wrap_lines(const UiFont *f, const char *text, int max_w,
         if (wlen == 0) break;
         if (wlen > CAP - 1) wlen = CAP - 1;
 
-        // Would appending this word (plus a joining space) overflow the width?
-        char probe[48];
-        int plen = 0;
-        if (llen) { memcpy(probe, line, llen); plen = llen; probe[plen++] = ' '; }
-        memcpy(probe + plen, w, wlen); plen += wlen; probe[plen] = '\0';
-        if (llen && ui_text_width(f, probe) > max_w) {
+        // Chars the line would hold if we appended this word (plus a joining
+        // space). A line can break two ways: it would overflow the pixel width,
+        // OR it would overflow the 48-byte buffer — the latter matters at wide
+        // max_w (e.g. a full-width translation line runs past 47 chars well
+        // before it runs past the width). Check the width only when it still
+        // fits the buffer, so the probe copy can never overrun.
+        int need = llen ? llen + 1 + wlen : wlen;
+        bool over_w = false;
+        if (llen && need <= CAP - 1) {
+            char probe[48];
+            memcpy(probe, line, llen); probe[llen] = ' ';
+            memcpy(probe + llen + 1, w, wlen); probe[need] = '\0';
+            over_w = ui_text_width(f, probe) > max_w;
+        }
+        if (llen && (need > CAP - 1 || over_w)) {
             memcpy(out[nlines], line, llen); out[nlines][llen] = '\0'; nlines++;
             llen = 0;
             if (nlines >= max_lines) break;
             memcpy(line, w, wlen); llen = wlen;    // start fresh with this word
+        } else if (!llen) {
+            memcpy(line, w, wlen); llen = wlen;
         } else {
-            memcpy(line, probe, plen); llen = plen;
+            line[llen] = ' '; memcpy(line + llen + 1, w, wlen); llen = need;
         }
     }
     if (llen && nlines < max_lines) {

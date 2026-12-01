@@ -35,6 +35,10 @@ typedef struct {
     // device becomes a prayer-time clock that sounds the adhan. Defaults off, so
     // an older blob that lacks this byte reads back 0 = off (see prefs_init).
     uint8_t adhan_clock; // 0/1 — enable Adhan Clock dock mode
+    // Appended (v5): English translation view. When on, the reader swaps the
+    // Arabic mushaf page for the English translation of the same ayah. Defaults
+    // off, so an older blob that lacks this byte reads back 0 = off.
+    uint8_t translation; // 0/1 — show the English translation instead of Arabic
 } Prefs;
 
 extern Prefs g_prefs;

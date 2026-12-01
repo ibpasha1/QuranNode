@@ -28,6 +28,7 @@ static void set_defaults(void)
     g_prefs.tz_std_min = TZ_AUTO;
     g_prefs.dst = 0;
     g_prefs.adhan_clock = 0;
+    g_prefs.translation = 0;
 }
 
 void prefs_init(void)
@@ -71,6 +72,7 @@ void prefs_init(void)
         g_prefs.tz_std_min = TZ_AUTO;
     if (g_prefs.dst > 1) g_prefs.dst = 0;
     if (g_prefs.adhan_clock > 1) g_prefs.adhan_clock = 0;
+    if (g_prefs.translation > 1) g_prefs.translation = 0;
     prefs_apply();
 }
 

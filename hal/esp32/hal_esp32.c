@@ -430,6 +430,7 @@ static const struct { const char *path; const uint8_t *s; const size_t *len; } E
     { "packs/reader_lg/1.qgp",    qn_pack_lg, &qn_pack_lg_len },
     { "packs/reader_lg_tj/1.qgp", qn_pack_lg_tj, &qn_pack_lg_tj_len },
     { "quran/timings/1.qtm",      qn_qtm1,  &qn_qtm1_len },
+    { "quran/trans/1.qtr",        qn_trans1, &qn_trans1_len },
     { "audio/abdulbasit/1/1.mp3", qn_mp3_1, &qn_mp3_1_len },
     { "audio/abdulbasit/1/2.mp3", qn_mp3_2, &qn_mp3_2_len },
     { "audio/abdulbasit/1/3.mp3", qn_mp3_3, &qn_mp3_3_len },
@@ -506,6 +507,29 @@ bool hal_fs_exists(const char *rel)
     char path[300]; sd_path(path, sizeof(path), rel);
     struct stat st;
     return stat(path, &st) == 0;
+}
+
+// --- Device edition (product tier) ---------------------------------------
+// Persisted in the state store (NVS-backed on device). Default when unset is
+// STANDARD, overridable at build time with -DQN_EDITION_DEFAULT=1 for a factory
+// image. Provisioning / an unlock flips it via hal_device_set_edition().
+#ifndef QN_EDITION_DEFAULT
+#define QN_EDITION_DEFAULT 0
+#endif
+
+QnEdition hal_device_edition(void)
+{
+    uint8_t e = QN_EDITION_DEFAULT; size_t got = 0;
+    if (hal_state_load("edition", &e, sizeof(e), &got) && got == sizeof(e))
+        return e == QN_EDITION_ADHAN ? QN_EDITION_ADHAN : QN_EDITION_STANDARD;
+    return QN_EDITION_DEFAULT ? QN_EDITION_ADHAN : QN_EDITION_STANDARD;
+}
+
+void hal_device_set_edition(QnEdition e)
+{
+    uint8_t b = (e == QN_EDITION_ADHAN) ? QN_EDITION_ADHAN : QN_EDITION_STANDARD;
+    hal_state_save("edition", &b, sizeof(b));
+    ESP_LOGI(TAG, "device edition set: %s", b ? "ADHAN" : "STANDARD");
 }
 
 // --- Streaming random-access reads (SD file, else embedded flash array) ----

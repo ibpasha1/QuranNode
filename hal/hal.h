@@ -141,6 +141,18 @@ int  hal_power_battery_mv(void);    // smoothed cell voltage in mV, or 0 if no g
 int  hal_power_battery_pct(void);   // 0..100 state-of-charge estimate, or -1 if unknown
 bool hal_power_is_plugged(void);    // external power present (charging or full on USB)
 
+// --- Device edition (product tier) ---------------------------------------
+// The PalmQuran ships in two SKUs from ONE firmware: STANDARD, and ADHAN (bundled
+// with the clock stand) which unlocks Adhan Clock mode. The edition is a device-
+// level capability set at the factory/provisioning step — NOT a build variant and
+// NOT a user preference — so a Standard unit can be upgraded later (e.g. a paid
+// unlock) without reflashing. Defaults to STANDARD when unset. It will ultimately
+// be carried in the signed per-unit licence (anti-cloning); for now it persists
+// in device NVS (device) / the state dir or QN_EDITION env (sim).
+typedef enum { QN_EDITION_STANDARD = 0, QN_EDITION_ADHAN = 1 } QnEdition;
+QnEdition hal_device_edition(void);
+void      hal_device_set_edition(QnEdition e);   // provisioning / unlock
+
 // --- UI sounds -----------------------------------------------------------
 // Short UI tick for menu scrolling / selection. Cheap and rate-safe; `accent`
 // marks confirm clicks (slightly brighter tick).

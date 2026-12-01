@@ -218,6 +218,25 @@ int  hal_power_battery_mv(void)  { return 4080; }
 int  hal_power_battery_pct(void) { return 92; }
 bool hal_power_is_plugged(void)  { return true; }
 
+// Device edition: QN_EDITION=standard|adhan overrides for quick testing; else the
+// persisted state value; else ADHAN so the full feature set is previewable by
+// default in the sim. (On device the default is STANDARD — see hal_esp32.c.)
+QnEdition hal_device_edition(void)
+{
+    const char *env = getenv("QN_EDITION");
+    if (env) return (strcasecmp(env, "adhan") == 0) ? QN_EDITION_ADHAN : QN_EDITION_STANDARD;
+    uint8_t e = QN_EDITION_ADHAN; size_t got = 0;
+    if (hal_state_load("edition", &e, sizeof(e), &got) && got == sizeof(e))
+        return e == QN_EDITION_ADHAN ? QN_EDITION_ADHAN : QN_EDITION_STANDARD;
+    return QN_EDITION_ADHAN;
+}
+
+void hal_device_set_edition(QnEdition e)
+{
+    uint8_t b = (e == QN_EDITION_ADHAN) ? QN_EDITION_ADHAN : QN_EDITION_STANDARD;
+    hal_state_save("edition", &b, sizeof(b));
+}
+
 // The host always has a real clock, and nothing needs carrying across runs.
 QnClockSource hal_clock_source(void) { return QN_CLOCK_SYNCED; }
 void hal_clock_persist(void) {}

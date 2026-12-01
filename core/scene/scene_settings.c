@@ -19,8 +19,17 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-enum { S_SPEED, S_VOLUME, S_OUTPUT, S_FONT, S_BRIGHT, S_TAJWEED,
-       S_LOCATION, S_DST, S_SETCLOCK, S_ADHAN, S_WIFI, S_PUSH, S_UPDATE, S_CONTENT, S_COUNT };
+enum { S_SPEED, S_VOLUME, S_OUTPUT, S_FONT, S_BRIGHT, S_TAJWEED, S_TRANSLATION,
+       S_LOCATION, S_DST, S_SETCLOCK, S_ADHAN, S_WIFI, S_PUSH, S_UPDATE, S_CONTENT,
+       S_EDITION, S_COUNT };
+
+// The Adhan clock is an ADHAN-edition feature (Standard units don't show it).
+// A hidden row is skipped in both the render and the up/down navigation.
+static bool row_hidden(int i)
+{
+    if (i == S_ADHAN && hal_device_edition() != QN_EDITION_ADHAN) return true;
+    return false;
+}
 
 // Overlays layered over the field list (same idea as the old s_ota bool).
 enum { MODE_MAIN, MODE_OTA, MODE_CITY, MODE_CLOCK };
@@ -198,6 +207,9 @@ static void adjust(int dir)
     case S_TAJWEED:
         g_prefs.tajweed = dir > 0 ? 1 : (dir < 0 ? 0 : !g_prefs.tajweed);
         break;
+    case S_TRANSLATION:
+        g_prefs.translation = dir > 0 ? 1 : (dir < 0 ? 0 : !g_prefs.translation);
+        break;
     case S_ADHAN:
         g_prefs.adhan_clock = dir > 0 ? 1 : (dir < 0 ? 0 : !g_prefs.adhan_clock);
         break;
@@ -221,6 +233,7 @@ static void field(int i, char *label, char *value, int n)
     case S_FONT:    snprintf(label, n, "Font size");        snprintf(value, n, "%s", prefs_font_name()); break;
     case S_BRIGHT:  snprintf(label, n, "Brightness");       snprintf(value, n, "%d%%", g_prefs.brightness); break;
     case S_TAJWEED: snprintf(label, n, "Tajweed colors");   snprintf(value, n, "%s", g_prefs.tajweed ? "On" : "Off"); break;
+    case S_TRANSLATION: snprintf(label, n, "Translation");  snprintf(value, n, "%s", g_prefs.translation ? "English" : "Off"); break;
     case S_LOCATION: snprintf(label, n, "Location");        snprintf(value, n, "%s >", CITIES[nearest_city()].name); break;
     case S_DST:     snprintf(label, n, "Daylight saving");
         if (g_prefs.tz_std_min == TZ_AUTO) snprintf(value, n, "%s", "Auto");
@@ -248,6 +261,9 @@ static void field(int i, char *label, char *value, int n)
         snprintf(value, n, "%s", hal_ota_update_available() ? "Available >" : "Wi-Fi >"); break;
     case S_CONTENT: snprintf(label, n, "Update content");
         snprintf(value, n, "%s", hal_content_update_available() ? "Available >" : "Wi-Fi >"); break;
+    case S_EDITION: snprintf(label, n, "Edition");
+        snprintf(value, n, "%s", hal_device_edition() == QN_EDITION_ADHAN
+                 ? "Adhan Edition" : "Standard"); break;
     }
 }
 
@@ -476,12 +492,45 @@ static void on_render(Canvas *c)
     theme_clear(c);
     theme_header(c, "Settings", THEME_TITLE, NULL, THEME_DIM);
 
-    int y = 50;
+    // Never leave the cursor parked on a now-hidden row (edition just changed).
+    while (row_hidden(s_sel)) s_sel = (s_sel + 1) % S_COUNT;
+
+    // Visible rows (edition can hide some), so the list and its scroll work on
+    // what's actually shown.
+    int vis[S_COUNT], nvis = 0, selv = 0;
     for (int i = 0; i < S_COUNT; i++) {
+        if (row_hidden(i)) continue;
+        if (i == s_sel) selv = nvis;
+        vis[nvis++] = i;
+    }
+
+    // The list has outgrown one screen, so it scrolls: a fixed viewport between
+    // the header and the hint, with the selected row kept in view (and pinned to
+    // the viewport's bottom once the list has scrolled past the first page).
+    const int top_y = 50, step = 30;
+    const int bot_y = CANVAS_HEIGHT - 14 - 4;        // above the hint bar
+    int rows_vis = (bot_y - top_y) / step;
+    if (rows_vis < 1) rows_vis = 1;
+    int top = (selv >= rows_vis) ? selv - rows_vis + 1 : 0;
+    if (top > nvis - rows_vis) top = nvis - rows_vis;
+    if (top < 0) top = 0;
+
+    int y = top_y;
+    for (int k = top; k < nvis && k < top + rows_vis; k++) {
+        int i = vis[k];
         char label[24], value[24];
         field(i, label, value, sizeof(label));
         theme_row(c, y, label, value, i == s_sel, false);
-        y += 30;
+        y += step;
+    }
+
+    // Slim scrollbar when there are more rows than fit.
+    if (nvis > rows_vis) {
+        int track_h = rows_vis * step;
+        int thumb_h = track_h * rows_vis / nvis; if (thumb_h < 12) thumb_h = 12;
+        int thumb_y = top_y + (track_h - thumb_h) * top / (nvis - rows_vis);
+        canvas_rect_fill(c, CANVAS_WIDTH - 3, top_y, 2, track_h, THEME_GRID);
+        canvas_rect_fill(c, CANVAS_WIDTH - 3, thumb_y, 2, thumb_h, THEME_ACCENT);
     }
 
     theme_hint(c, "UP/DN field   ENC/<> adjust   BACK save");
@@ -535,8 +584,20 @@ static void on_input(InputEvent e)
     }
 
     switch (e.type) {
-    case INPUT_NAV_UP:   s_sel = (s_sel + S_COUNT - 1) % S_COUNT; break;
-    case INPUT_NAV_DOWN: s_sel = (s_sel + 1) % S_COUNT; break;
+    case INPUT_NAV_UP:   do { s_sel = (s_sel + S_COUNT - 1) % S_COUNT; } while (row_hidden(s_sel)); break;
+    case INPUT_NAV_DOWN: do { s_sel = (s_sel + 1) % S_COUNT; } while (row_hidden(s_sel)); break;
+    case INPUT_NAV_SELECT_LONG:
+        // INTERIM dev/factory edition unlock: long-press the Edition row to flip
+        // Standard <-> Adhan. This MUST be replaced by the signed per-unit licence
+        // unlock before production — otherwise any owner could unlock Adhan for
+        // free. Lets the factory provision an Adhan unit and us test on hardware.
+        if (s_sel == S_EDITION) {
+            QnEdition cur = hal_device_edition();
+            hal_device_set_edition(cur == QN_EDITION_ADHAN ? QN_EDITION_STANDARD
+                                                           : QN_EDITION_ADHAN);
+            hal_audio_click(true);
+        }
+        break;
     case INPUT_ENC_CW:
     case INPUT_NAV_RIGHT: if (s_sel != S_UPDATE && s_sel != S_CONTENT && s_sel != S_PUSH && s_sel != S_WIFI && s_sel != S_LOCATION && s_sel != S_SETCLOCK) adjust(+1); break;
     case INPUT_ENC_CCW:
@@ -549,7 +610,8 @@ static void on_input(InputEvent e)
         else if (s_sel == S_PUSH)     { s_mode = MODE_OTA; s_content_ota = false; hal_ota_start(); }  // Wi-Fi + local /update server, NO GitHub pull
         else if (s_sel == S_LOCATION) { s_city_sel = nearest_city(); s_mode = MODE_CITY; }
         else if (s_sel == S_SETCLOCK) { clock_editor_open(); s_mode = MODE_CLOCK; }
-        else if (s_sel == S_TAJWEED || s_sel == S_OUTPUT || s_sel == S_DST || s_sel == S_ADHAN) adjust(0);  // toggle
+        else if (s_sel == S_TAJWEED || s_sel == S_TRANSLATION || s_sel == S_OUTPUT || s_sel == S_DST || s_sel == S_ADHAN) adjust(0);  // toggle
+        else if (s_sel == S_EDITION) { /* status row; long-press OK unlocks */ }
         else s_sel = (s_sel + 1) % S_COUNT;                                    // advance
         break;
     case INPUT_BTN_BACK:

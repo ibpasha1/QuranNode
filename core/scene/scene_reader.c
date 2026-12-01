@@ -12,6 +12,7 @@
 #include "khatm.h"
 #include "prefs.h"
 #include "quran_db.h"
+#include "translation.h"
 #include "theme.h"
 #include "font.h"
 #include "canvas.h"
@@ -248,17 +249,84 @@ static void draw_page_strip(Canvas *c, int page, int surah, int ayah)
     }
 }
 
+// --- English translation view (Settings > Translation) ----------------------
+// Streams the per-surah .qtr pack (translation.c) and draws the current ayah's
+// English prose, word-wrapped, in place of the Arabic page. Kept open across
+// ayat like the glyph pack; reopened only when the surah changes.
+static Translation s_tr;
+static bool s_tr_ok = false;
+static int  s_tr_surah = -1;
+static int  s_tr_scroll = 0;        // top visible wrapped line
+static int  s_tr_key = -1;          // ayah-change detector (resets the scroll)
+static int  s_tr_nlines = 0;        // last render's wrapped-line count ...
+static int  s_tr_rows = 1;          // ... and how many rows the band shows (for input)
+static char s_tr_lines[128][48];    // wrapped-line buffer (static: ~6 KB)
+
+static void ensure_translation(int surah)
+{
+    if (s_tr_ok && s_tr_surah == surah) return;
+    if (s_tr_ok) { translation_close(&s_tr); s_tr_ok = false; }
+    s_tr_ok = translation_open(&s_tr, surah);
+    s_tr_surah = surah;
+}
+
+static int tr_max_scroll(void)
+{
+    int m = s_tr_nlines - s_tr_rows;
+    return m > 0 ? m : 0;
+}
+
+static void draw_translation_band(Canvas *c, int surah, int ayah, int foot_y)
+{
+    int band_top = 26, band_bot = foot_y - 4;
+    int view_h = band_bot - band_top;
+    const UiFont *f = &ui_font_body;
+    int lh = ui_font_height(f) + 4;              // a little leading for prose
+    s_tr_rows = view_h / lh; if (s_tr_rows < 1) s_tr_rows = 1;
+
+    ensure_translation(surah);
+
+    // Reset the scroll whenever the focused ayah changes.
+    int key = (surah << 16) | (ayah & 0xffff);
+    if (s_tr_key != key) { s_tr_key = key; s_tr_scroll = 0; }
+
+    if (!s_tr_ok) {
+        s_tr_nlines = 0;
+        ui_text_centered(c, band_top + view_h / 2 - 16, &ui_font_body,
+                         "No translation on the SD card", THEME_DIM);
+        ui_text_centered(c, band_top + view_h / 2 + 2, &ui_font_cap,
+                         "Run tools/build_translation.py", THEME_DIM);
+        return;
+    }
+
+    const char *txt = translation_ayah(&s_tr, ayah);
+    if (!txt || !txt[0]) txt = "(no translation for this ayah)";
+    s_tr_nlines = ui_wrap_lines(f, txt, CANVAS_WIDTH - 24, s_tr_lines, 128);
+
+    // Clamp the scroll to the current text.
+    int max_scroll = tr_max_scroll();
+    if (s_tr_scroll > max_scroll) s_tr_scroll = max_scroll;
+    if (s_tr_scroll < 0) s_tr_scroll = 0;
+
+    int y = band_top;
+    for (int i = s_tr_scroll; i < s_tr_nlines && i < s_tr_scroll + s_tr_rows; i++) {
+        ui_text(c, 12, y, f, s_tr_lines[i], THEME_TEXT);
+        y += lh;
+    }
+
+    // Slim scrollbar when the ayah runs longer than the band.
+    if (max_scroll > 0) {
+        int thumb_h = view_h * s_tr_rows / s_tr_nlines; if (thumb_h < 12) thumb_h = 12;
+        int thumb_y = band_top + (view_h - thumb_h) * s_tr_scroll / max_scroll;
+        canvas_rect_fill(c, CANVAS_WIDTH - 3, band_top, 2, view_h, THEME_GRID);
+        canvas_rect_fill(c, CANVAS_WIDTH - 3, thumb_y, 2, thumb_h, THEME_ACCENT);
+    }
+}
+
 static void on_render(Canvas *c)
 {
     theme_clear(c);
     ensure_pack();
-
-    if (!s_pack_ok) {
-        ui_text_centered(c, CANVAS_HEIGHT / 2 - 4, &ui_font_body,
-                                  "No glyph pack. Run tools/shape_quran.py", THEME_DIM);
-        theme_hint(c, "M0: build assets/packs/reader_lg.qgp");
-        return;
-    }
 
     int surah = s_player.surah, ayah = s_player.ayah;
 
@@ -273,25 +341,34 @@ static void on_render(Canvas *c)
 
     draw_page_strip(c, page, surah, ayah);
 
-    // Current ayah, centered in the main band; prev/next dimmed around it.
+    // The transport panel is opaque and drawn AFTER the text, so no ayah can
+    // ever collide with the position bar / reciter line again — overflow is
+    // cleanly clipped behind the panel instead.
+    int foot_y = CANVAS_HEIGHT - THEME_KEYBAR_H - FOOT_H;   // above the keybar
+
+    // Translation view swaps the Arabic mushaf page for the English prose of the
+    // same ayah (Settings > Translation). The transport + keybar below stay, so
+    // recitation still plays and advances the shown ayah while you read English.
     AyahGlyphs cur;
-    if (!glyphpack_get(&s_pack, surah, ayah, &cur)) {
+    if (g_prefs.translation) {
+        // Credit reading by the DB word count (no glyph pack needed here).
+        khatm_focus(surah, ayah, qdb_word_count(surah, ayah));
+        draw_translation_band(c, surah, ayah, foot_y);
+    } else if (!s_pack_ok) {
+        ui_text_centered(c, CANVAS_HEIGHT / 2 - 4, &ui_font_body,
+                                  "No glyph pack. Run tools/shape_quran.py", THEME_DIM);
+        theme_hint(c, "M0: build assets/packs/reader_lg.qgp");
+    } else if (!glyphpack_get(&s_pack, surah, ayah, &cur)) {
         ui_text_centered(c, CANVAS_HEIGHT / 2 - 12, &ui_font_body,
                                   "This ayah isn't on the SD card", THEME_DIM);
         ui_text_centered(c, CANVAS_HEIGHT / 2 + 6, &ui_font_cap,
                                   "Copy the repo's sdcard/ to the card", THEME_DIM);
         theme_hint(c, "<> ayah    BACK home");
-        return;
-    }
-    // The word count sizes the dwell needed to credit this ayah as read. It is
-    // only known once the pack has loaded, so it arrives here rather than in
-    // on_tick (which runs first on the very frame an ayah changes).
-    khatm_focus(surah, ayah, cur.n_words);
-    // The transport panel is opaque and drawn AFTER the text, so no ayah can
-    // ever collide with the position bar / reciter line again — overflow is
-    // cleanly clipped behind the panel instead.
-    int foot_y = CANVAS_HEIGHT - THEME_KEYBAR_H - FOOT_H;   // above the keybar
-    {
+    } else {
+        // The word count sizes the dwell needed to credit this ayah as read. It
+        // is only known once the pack has loaded, so it arrives here rather than
+        // in on_tick (which runs first on the very frame an ayah changes).
+        khatm_focus(surah, ayah, cur.n_words);
         // Reading band: below the header, above the (opaque) transport panel.
         int band_top = 26, band_bot = foot_y - 4;
         int view_h = foot_y - band_top;          // full height the panel leaves us
@@ -437,7 +514,19 @@ static void on_render(Canvas *c)
 
     // Live keybar: the chips track the transport state, so the guide always
     // says what the buttons do RIGHT NOW (encoder = speed only while playing).
-    if (s_player.loop.active) {
+    if (g_prefs.translation) {
+        // Translation view: ^v scrolls a long ayah (rolling into the next/prev
+        // at the ends), <> and the encoder step whole ayat, OK plays the audio.
+        KeyChip chips[4] = {
+            { "OK", s_player.playing ? "PAUSE" : "PLAY", 3,
+              { INPUT_NAV_SELECT, INPUT_ENC_PUSH, INPUT_BTN_PLAY } },
+            { "^v", "SCROLL", 2, { INPUT_NAV_UP, INPUT_NAV_DOWN } },
+            { "<>", "AYAH", 4, { INPUT_NAV_LEFT, INPUT_NAV_RIGHT,
+                                 INPUT_ENC_CW, INPUT_ENC_CCW } },
+            { "BK", "BACK", 2, { INPUT_BTN_BACK, INPUT_BTN_MENU } },
+        };
+        theme_keybar(c, chips, 4);
+    } else if (s_player.loop.active) {
         KeyChip chips[4] = {
             { "OK", s_player.playing ? "PAUSE" : "PLAY", 3,
               { INPUT_NAV_SELECT, INPUT_ENC_PUSH, INPUT_BTN_PLAY } },
@@ -511,8 +600,61 @@ static void cursor_ayah(int dir)
     if (s_player.ayah != a) s_cursor_word = 0;
 }
 
+// Translation view controls: Up/Down scroll the wrapped English (and roll into
+// the adjacent ayah once there's no more to scroll), Left/Right + encoder step
+// whole ayat, OK plays/pauses the recitation. There are no drawn words to walk,
+// so the word-cursor controls from the Arabic view don't apply here.
+static void on_input_translation(InputEvent e)
+{
+    switch (e.type) {
+    case INPUT_NAV_SELECT:
+    case INPUT_ENC_PUSH:
+    case INPUT_BTN_PLAY:
+        player_toggle(&s_player);
+        break;
+    case INPUT_NAV_UP:
+        if (s_tr_scroll > 0) s_tr_scroll--;
+        else player_prev_ayah(&s_player);
+        break;
+    case INPUT_NAV_DOWN:
+        if (s_tr_scroll < tr_max_scroll()) s_tr_scroll++;
+        else player_next_ayah(&s_player);
+        break;
+    case INPUT_NAV_LEFT:
+        player_prev_ayah(&s_player);
+        break;
+    case INPUT_NAV_RIGHT:
+        player_next_ayah(&s_player);
+        break;
+    case INPUT_ENC_CW:
+        if (s_player.playing) player_nudge_rate(&s_player, +1);
+        else player_next_ayah(&s_player);
+        break;
+    case INPUT_ENC_CCW:
+        if (s_player.playing) player_nudge_rate(&s_player, -1);
+        else player_prev_ayah(&s_player);
+        break;
+    case INPUT_BTN_MODE:
+        scene_set_return(SCENE_READER);
+        scene_switch(SCENE_LOOP);
+        break;
+    case INPUT_BTN_BOOKMARK:
+        progress_add_bookmark(s_player.surah, s_player.ayah);
+        s_bm_toast = 45;
+        break;
+    case INPUT_BTN_BACK:
+    case INPUT_BTN_MENU:
+        player_pause(&s_player);
+        scene_switch(s_back);
+        break;
+    default: break;
+    }
+}
+
 static void on_input(InputEvent e)
 {
+    if (g_prefs.translation) { on_input_translation(e); return; }
+
     switch (e.type) {
     case INPUT_NAV_SELECT:
     case INPUT_ENC_PUSH:

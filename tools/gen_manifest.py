@@ -34,7 +34,7 @@ import argparse, json, os, shutil, sys, zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SD = os.path.join(ROOT, "sdcard")
-DEFAULT_PREFIXES = ["packs", "quran/timings"]
+DEFAULT_PREFIXES = ["packs", "quran/timings", "quran/trans"]
 
 
 def crc32(path):

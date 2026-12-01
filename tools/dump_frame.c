@@ -12,6 +12,8 @@
 #include "app.h"
 #include "canvas.h"
 #include "scene.h"
+#include "prefs.h"
+#include "player.h"
 #include "plat.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -193,6 +195,17 @@ QnProvState hal_wifi_prov_state(void){ return QN_PROV_AP; }
 int  hal_power_battery_mv(void){ return 4000; }
 int  hal_power_battery_pct(void){ return 76; }
 bool hal_power_is_plugged(void){ return true; }
+static QnEdition s_dump_edition = QN_EDITION_ADHAN;   // preview full set by default
+static int s_dump_edition_init = 0;
+QnEdition hal_device_edition(void){
+    if (!s_dump_edition_init) {
+        const char *e = getenv("QN_EDITION");
+        if (e && !strcasecmp(e, "standard")) s_dump_edition = QN_EDITION_STANDARD;
+        s_dump_edition_init = 1;
+    }
+    return s_dump_edition;
+}
+void hal_device_set_edition(QnEdition e){ s_dump_edition = e; s_dump_edition_init = 1; }
 int hal_wifi_scan(QnWifiAP *out, int max){
     static const QnWifiAP fake[] = {
         { "HomeWiFi", -42, true }, { "Neighbour_5G", -61, true },
@@ -259,9 +272,18 @@ int main(int argc, char **argv)
     app_init();
 
     // Dev hook: jump straight to a scene for headless previews, e.g. QN_SCENE=wifi.
+    // QN_TRANS=1 flips the English-translation pref on first (preview the reader's
+    // translation view with QN_SCENE=reader QN_TRANS=1).
+    if (getenv("QN_TRANS")) g_prefs.translation = 1;
+    // QN_SURAH/QN_AYAH position the reader before the preview (e.g. QN_SURAH=2
+    // QN_AYAH=282 to see the longest ayah's layout).
+    { const char *sa = getenv("QN_SURAH"), *ay = getenv("QN_AYAH");
+      if (sa) player_load(&g_player, atoi(sa), ay ? atoi(ay) : 1); }
     { const char *sc = getenv("QN_SCENE");
-      if (sc && !strcmp(sc, "wifi"))  scene_switch(SCENE_WIFI_SETUP);
-      if (sc && !strcmp(sc, "adhan")) scene_switch(SCENE_ADHAN_CLOCK); }
+      if (sc && !strcmp(sc, "wifi"))   scene_switch(SCENE_WIFI_SETUP);
+      if (sc && !strcmp(sc, "adhan"))  scene_switch(SCENE_ADHAN_CLOCK);
+      if (sc && !strcmp(sc, "reader")) scene_switch(SCENE_READER);
+      if (sc && !strcmp(sc, "settings")) scene_switch(SCENE_SETTINGS); }
 
     for (const char *p = script; *p; p++) {
         switch (*p) {
