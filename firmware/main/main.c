@@ -14,6 +14,7 @@
 #include "esp_system.h"
 #include "esp_heap_caps.h"
 #include "esp_timer.h"
+#include "driver/gpio.h"
 
 #include "hal.h"
 #include "app.h"
@@ -22,6 +23,9 @@
 #include "ota.h"
 #include "theme.h"
 #include "font.h"
+#include "pin_config.h"
+
+void power_esp32_latch(void);   // hal/esp32/power_esp32.c
 
 static const char *TAG = "QURANNODE";
 
@@ -32,16 +36,6 @@ static const char *TAG = "QURANNODE";
 #endif
 
 #define QN_TASK_STACK 40960   // Arabic render + minimp3 decode headroom
-
-// Full-screen one-line status (used for boot update + recovery), drawn directly
-// so it works before/without the app/scene system.
-static void draw_status(Canvas *c, const char *title, const char *msg)
-{
-    theme_clear(c);
-    theme_header(c, title, THEME_TITLE, NULL, THEME_DIM);
-    font_draw_string_centered(c, 200, &font_small, msg, THEME_LABEL);
-    hal_display_push(c->buf);
-}
 
 static void qn_task(void *arg)
 {
@@ -75,16 +69,10 @@ static void qn_task(void *arg)
         }
     }
 
-    // Auto-update: check GitHub for a newer release and install it before the app
-    // starts. Skips instantly if Wi-Fi is unavailable or already up to date.
-    draw_status(&canvas, "QuranNode", "Checking for updates...");
-    if (hal_ota_boot_check()) {
-        draw_status(&canvas, "Firmware Update", "Installing update...");
-        hal_ota_apply();   // downloads + flashes + reboots on success
-        draw_status(&canvas, "Firmware Update", "Update failed - starting");
-        vTaskDelay(pdMS_TO_TICKS(1500));
-    }
-
+    // The update check no longer blocks boot. app_init() starts on the splash
+    // scene, which kicks off a background version probe (hal_ota_check_start,
+    // which also grabs NTP time) while the Basmalah plays; if a newer release
+    // turns up, Home badges it and the user pulls it from Settings.
     app_init();
     ESP_LOGI(TAG, "entering render loop — free heap %u KB",
              (unsigned)(esp_get_free_heap_size() / 1024));
@@ -130,6 +118,18 @@ static void qn_task(void *arg)
 
 void app_main(void)
 {
+    // Claim the UI task's stack FIRST. It needs 40KB of internal RAM in one
+    // piece, and by the end of HAL init (display DMA band, audio task, SD) the
+    // internal heap is too fragmented to give one — the task then silently
+    // never starts and the unit sits on a black screen.
+    static StaticTask_t qn_tcb;
+    StackType_t *qn_stack = heap_caps_malloc(QN_TASK_STACK, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+
+    // Soft-latch power: latch Q_PWR on before anything else so the user can let go
+    // of the centre button (custom mainboard; on the devkit GPIO48 is just the RGB
+    // LED's data line, so this is harmless there). Drive LOW to power off.
+    power_esp32_latch();
+
     // Reset reason: 1=POWERON 3=SW 4=PANIC 5/6/7=watchdog 9=BROWNOUT. If pressing
     // a button "reboots" the screen, this shows up as 9 (power) or 4 (crash).
     ESP_LOGW(TAG, "boot — reset reason = %d", (int)esp_reset_reason());
@@ -142,5 +142,11 @@ void app_main(void)
     }
     ota_mark_valid();   // booted + HAL up OK → confirm this OTA image, cancel rollback
 
-    xTaskCreatePinnedToCore(qn_task, "qn_main", QN_TASK_STACK, NULL, 5, NULL, 1);
+    if (!qn_stack ||
+        !xTaskCreateStaticPinnedToCore(qn_task, "qn_main", QN_TASK_STACK / sizeof(StackType_t),
+                                       NULL, 5, qn_stack, &qn_tcb, 1))
+        ESP_LOGE(TAG, "qn_main task create FAILED: need %d B stack, internal free %u B, largest block %u B",
+                 QN_TASK_STACK,
+                 (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                 (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
 }

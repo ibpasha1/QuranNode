@@ -285,18 +285,18 @@ static void render_view(Canvas *c, const KhatmStats *k, const KhatmPlan *pl)
                  k->have_goal ? THEME_TEXT : THEME_DIM);
 
     // --- headline: pages read --------------------------------------------
-    font_draw_string(c, 12, 20, &font_tiny, "MUSHAF PAGES READ", THEME_LABEL);
+    ui_text(c, 12, 20, &ui_font_cap, "MUSHAF PAGES READ", THEME_LABEL);
     snprintf(buf, sizeof buf, "%d%%", (int)(k->percent + 0.5f));
-    font_draw_string_right(c, CANVAS_WIDTH - 12, 20, &font_tiny, buf, THEME_TITLE);
+    ui_text_right(c, CANVAS_WIDTH - 12, 20, &ui_font_cap, buf, THEME_TITLE);
 
     fmt_pages(k->read_mpages, buf, sizeof buf);
-    font_draw_string(c, 12, 30, &font_large, buf, THEME_TEXT);
-    int bw = font_string_width(&font_large, buf);
-    font_draw_string(c, 12 + bw + 8, 44, &font_small, "/ 604", THEME_DIM);
+    ui_text(c, 12, 30, &ui_font_display, buf, THEME_TEXT);
+    int bw = ui_text_width(&ui_font_display, buf);
+    ui_text(c, 12 + bw + 8, 44, &ui_font_body, "/ 604", THEME_DIM);
 
     if (k->juz_full > 0) {
         snprintf(buf2, sizeof buf2, "%d juz complete", k->juz_full);
-        font_draw_string_right(c, CANVAS_WIDTH - 12, 46, &font_tiny, buf2,
+        ui_text_right(c, CANVAS_WIDTH - 12, 46, &ui_font_cap, buf2,
                                THEME_LABEL);
     }
     canvas_progress_bar(c, 12, 64, CANVAS_WIDTH - 24, 7, k->percent / 100.f,
@@ -309,7 +309,7 @@ static void render_view(Canvas *c, const KhatmStats *k, const KhatmPlan *pl)
         theme_row(c, 80, "Today",  "--", false, true);
         theme_row(c, 100, "Pace",  "--", false, true);
         theme_row(c, 120, "Streak", "--", false, true);
-        font_draw_string(c, 12, 136, &font_tiny,
+        ui_text(c, 12, 136, &ui_font_cap,
                          "CONNECT WI-FI TO TRACK DAILY GOALS", THEME_DIM);
     } else {
         fmt_pages(k->today_mpages, buf2, sizeof buf2);
@@ -341,10 +341,10 @@ static void render_view(Canvas *c, const KhatmStats *k, const KhatmPlan *pl)
     }
 
     // --- coverage map -----------------------------------------------------
-    font_draw_string(c, 12, 142, &font_tiny, "COVERAGE", THEME_LABEL);
+    ui_text(c, 12, 142, &ui_font_cap, "COVERAGE", THEME_LABEL);
     if (k->pages_full > 0) {
         snprintf(buf, sizeof buf, "%d full pages", k->pages_full);
-        font_draw_string_right(c, CANVAS_WIDTH - 12, 142, &font_tiny, buf,
+        ui_text_right(c, CANVAS_WIDTH - 12, 142, &ui_font_cap, buf,
                                THEME_DIM);
     }
     draw_map(c, pl);
@@ -352,77 +352,77 @@ static void render_view(Canvas *c, const KhatmStats *k, const KhatmPlan *pl)
     // --- today's reading --------------------------------------------------
     draw_card(c, TODAY_Y, s_sel == 0);
     if (k->complete) {
-        font_draw_string(c, 22, TODAY_Y + 8, &font_tiny, "KHATM COMPLETE",
+        ui_text(c, 22, TODAY_Y + 8, &ui_font_cap, "KHATM COMPLETE",
                          THEME_ACTIVE);
         snprintf(buf, sizeof buf, "%d completed - press to start another",
                  k->khatms_done);
-        font_draw_string(c, 22, TODAY_Y + 24, &font_tiny, buf, THEME_DIM);
+        ui_text(c, 22, TODAY_Y + 24, &ui_font_cap, buf, THEME_DIM);
     } else if (pl->from_page == 0) {
-        font_draw_string(c, 22, TODAY_Y + 8, &font_tiny, "TODAY'S READING",
+        ui_text(c, 22, TODAY_Y + 8, &ui_font_cap, "TODAY'S READING",
                          THEME_LABEL);
-        font_draw_string(c, 22, TODAY_Y + 22, &font_small, "Nothing queued",
+        ui_text(c, 22, TODAY_Y + 22, &ui_font_body, "Nothing queued",
                          THEME_DIM);
     } else {
-        font_draw_string(c, 22, TODAY_Y + 8, &font_tiny, "TODAY'S READING",
+        ui_text(c, 22, TODAY_Y + 5, &ui_font_cap, "TODAY'S READING",
                          THEME_LABEL);
         fmt_pages(pl->mpages, buf2, sizeof buf2);
         snprintf(buf, sizeof buf, "%s %s", buf2, pages_word(pl->mpages));
-        font_draw_string_right(c, CANVAS_WIDTH - 22, TODAY_Y + 8, &font_tiny,
+        ui_text_right(c, CANVAS_WIDTH - 22, TODAY_Y + 5, &ui_font_cap,
                                buf, THEME_TITLE);
         if (pl->from_page == pl->to_page)
             snprintf(buf, sizeof buf, "Page %d", pl->from_page);
         else
             snprintf(buf, sizeof buf, "Pages %d-%d", pl->from_page, pl->to_page);
-        font_draw_string(c, 22, TODAY_Y + 20, &font_small, buf, THEME_TEXT);
+        ui_text(c, 22, TODAY_Y + 17, &ui_font_body, buf, THEME_TEXT);
         snprintf(buf, sizeof buf, "%s %d:%d", qdb_surah_name(pl->from_surah),
                  pl->from_surah, pl->from_ayah);
-        font_draw_string(c, 22, TODAY_Y + 34, &font_tiny, buf, THEME_DIM);
+        ui_text(c, 22, TODAY_Y + 30, &ui_font_cap, buf, THEME_DIM);
     }
 
     // --- goal -------------------------------------------------------------
     draw_card(c, GOAL_Y, s_sel == 1);
     if (!k->have_day) {
-        font_draw_string(c, 22, GOAL_Y + 8, &font_tiny, "KHATM GOAL", THEME_LABEL);
-        font_draw_string(c, 22, GOAL_Y + 22, &font_small, "Needs the clock",
+        ui_text(c, 22, GOAL_Y + 8, &ui_font_cap, "KHATM GOAL", THEME_LABEL);
+        ui_text(c, 22, GOAL_Y + 22, &ui_font_body, "Needs the clock",
                          THEME_DIM);
     } else if (!k->have_goal) {
-        font_draw_string(c, 22, GOAL_Y + 8, &font_tiny, "KHATM GOAL", THEME_LABEL);
-        font_draw_string(c, 22, GOAL_Y + 22, &font_small, "Set a finish date",
+        ui_text(c, 22, GOAL_Y + 8, &ui_font_cap, "KHATM GOAL", THEME_LABEL);
+        ui_text(c, 22, GOAL_Y + 22, &ui_font_body, "Set a finish date",
                          THEME_TEXT);
-        font_draw_string_right(c, CANVAS_WIDTH - 22, GOAL_Y + 24, &font_tiny,
+        ui_text_right(c, CANVAS_WIDTH - 22, GOAL_Y + 24, &ui_font_cap,
                                "PRESS", THEME_ACCENT);
     } else {
         char title[24], when[16];
         goal_scope_title(k, title, sizeof title);
         khatm_format_day(khatm_goal().target_day, when, sizeof when);
-        font_draw_string(c, 22, GOAL_Y + 6, &font_tiny, title, THEME_LABEL);
+        ui_text(c, 22, GOAL_Y + 6, &ui_font_cap, title, THEME_LABEL);
         if (k->overdue) {
             snprintf(buf, sizeof buf, "Due %s - overdue", when);
-            font_draw_string(c, 22, GOAL_Y + 20, &font_small, buf, THEME_BADGE);
-            font_draw_string(c, 22, GOAL_Y + 34, &font_tiny,
+            ui_text(c, 22, GOAL_Y + 20, &ui_font_body, buf, THEME_BADGE);
+            ui_text(c, 22, GOAL_Y + 34, &ui_font_cap,
                              "Press to extend or re-plan", THEME_DIM);
         } else {
             // Scope progress: percent by the title, then a thin bar — the second
             // "both" bar, scoped to the goal rather than the whole mushaf above.
             snprintf(buf, sizeof buf, "%d%%", (int)(k->scope_percent + 0.5f));
-            font_draw_string_right(c, CANVAS_WIDTH - 22, GOAL_Y + 6, &font_tiny,
+            ui_text_right(c, CANVAS_WIDTH - 22, GOAL_Y + 6, &ui_font_cap,
                                    buf, THEME_TITLE);
             theme_bar(c, 22, GOAL_Y + 18, CANVAS_WIDTH - 44, 4,
                       k->scope_percent / 100.f, false);
 
             snprintf(buf, sizeof buf, "%s - %d left", when, k->days_left);
-            font_draw_string(c, 22, GOAL_Y + 27, &font_tiny, buf, THEME_TEXT);
+            ui_text(c, 22, GOAL_Y + 27, &ui_font_cap, buf, THEME_TEXT);
             // Ahead/behind against the original straight-line plan (within scope).
             int d = k->delta_mpages;
             if (d >= 1000 || d <= -1000) {
                 fmt_pages((uint32_t)(d < 0 ? -d : d), buf2, sizeof buf2);
                 snprintf(buf, sizeof buf, "%s %s", buf2, d > 0 ? "ahead" : "behind");
-                font_draw_string_right(c, CANVAS_WIDTH - 22, GOAL_Y + 27,
-                                       &font_tiny, buf,
+                ui_text_right(c, CANVAS_WIDTH - 22, GOAL_Y + 27,
+                                       &ui_font_cap, buf,
                                        d > 0 ? THEME_ACTIVE : THEME_BADGE);
             } else {
-                font_draw_string_right(c, CANVAS_WIDTH - 22, GOAL_Y + 27,
-                                       &font_tiny, "on track", THEME_ACTIVE);
+                ui_text_right(c, CANVAS_WIDTH - 22, GOAL_Y + 27,
+                                       &ui_font_cap, "on track", THEME_ACTIVE);
             }
         }
     }
@@ -434,7 +434,7 @@ static void render_edit(Canvas *c, const KhatmStats *k)
     char buf[48], lbl[24];
     theme_header(c, "KHATM GOAL", THEME_TITLE, NULL, THEME_DIM);
 
-    font_draw_string(c, 12, 26, &font_tiny, "WHAT TO READ, AND BY WHEN", THEME_LABEL);
+    ui_text(c, 12, 26, &ui_font_cap, "WHAT TO READ, AND BY WHEN", THEME_LABEL);
 
     EditRows r = edit_rows();
     const int y0 = 40, dy = 22;
@@ -478,13 +478,13 @@ static void render_edit(Canvas *c, const KhatmStats *k)
     int yr = y0 + (r.max + 1) * dy + 6;
     snprintf(buf, sizeof buf, "%.1f pages/day",
              (double)rem / 1000.0 / (double)(s_edit_days > 0 ? s_edit_days : 1));
-    font_draw_string(c, 12, yr, &font_tiny, buf, THEME_LABEL);
+    ui_text(c, 12, yr, &ui_font_cap, buf, THEME_LABEL);
     char when[16];
     khatm_format_day(khatm_today() + s_edit_days - 1, when, sizeof when);
     snprintf(buf, sizeof buf, "Finish %s", when);
-    font_draw_string_right(c, CANVAS_WIDTH - 12, yr, &font_tiny, buf, THEME_DIM);
+    ui_text_right(c, CANVAS_WIDTH - 12, yr, &ui_font_cap, buf, THEME_DIM);
 
-    font_draw_string(c, 12, yr + 14, &font_tiny,
+    ui_text(c, 12, yr + 14, &ui_font_cap,
                      "A new khatm keeps your streak, clears pages.", THEME_DIM);
 
     KeyChip chips[3] = {
@@ -503,9 +503,9 @@ static void render_confirm(Canvas *c, const char *title, const char *line1,
     int y = CANVAS_HEIGHT / 2 - 40;
     canvas_rect_fill(c, 20, y, CANVAS_WIDTH - 40, 80, THEME_PANEL);
     canvas_rect(c, 20, y, CANVAS_WIDTH - 40, 80, THEME_ACCENT);
-    font_draw_string_centered(c, y + 16, &font_small, line1, THEME_TEXT);
-    font_draw_string_centered(c, y + 38, &font_tiny, line2, THEME_DIM);
-    font_draw_string_centered(c, y + 58, &font_tiny, yes, THEME_ACCENT);
+    ui_text_centered(c, y + 16, &ui_font_body, line1, THEME_TEXT);
+    ui_text_centered(c, y + 38, &ui_font_cap, line2, THEME_DIM);
+    ui_text_centered(c, y + 58, &ui_font_cap, yes, THEME_ACCENT);
 
     KeyChip chips[2] = {
         { "OK", "CONFIRM", 2, { INPUT_NAV_SELECT, INPUT_ENC_PUSH } },
@@ -541,11 +541,11 @@ static void on_render(Canvas *c)
     render_view(c, k, pl);
 
     if (s_toast > 0 && s_toast_msg) {
-        int tw = font_string_width(&font_tiny, s_toast_msg) + 16;
+        int tw = ui_text_width(&ui_font_cap, s_toast_msg) + 16;
         int tx = (CANVAS_WIDTH - tw) / 2, ty = CANVAS_HEIGHT - THEME_KEYBAR_H - 20;
         canvas_rect_fill(c, tx, ty, tw, 14, THEME_PANEL);
         canvas_rect(c, tx, ty, tw, 14, THEME_ACCENT);
-        font_draw_string_centered(c, ty + 4, &font_tiny, s_toast_msg, THEME_ACCENT);
+        ui_text_centered(c, ty + 4, &ui_font_cap, s_toast_msg, THEME_ACCENT);
     }
 
     KeyChip chips[3] = {
@@ -567,6 +567,7 @@ static void start_today(void)
     if (khatm_stats()->complete) { s_mode = CONFIRM_RESET; return; }
     if (!pl->from_page) { toast("Nothing to read"); return; }
     player_load(&g_player, pl->from_surah, pl->from_ayah);
+    scene_set_return(SCENE_PROGRESS);   // reader's BACK returns to the khatm screen
     scene_switch(SCENE_READER);
 }
 

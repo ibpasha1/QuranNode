@@ -13,6 +13,17 @@ on-device SD layout:
 Timing file (.qtm, little-endian):
   header { magic "QNTM", u16 version, u16 surah, u16 n_ayat, u16 reserved }
   per ayah { u16 ayah, u16 n_words, n_words x (u32 start_ms, u32 end_ms) }  # ayah-relative
+  trailer  { magic "QNWI", per ayah (same order): n_words x u8 word_no }    # optional
+
+"n_words" is really the SEGMENT count. Segments are not 1:1 with the ayah's
+words: the reciter repeats phrases (word numbers step back) and some words have
+no segment at all (~12% of ayat). The trailer keeps the API's 1-based word
+number for each segment so the reader can highlight the word actually being
+recited; 0 = unknown. Readers that predate the trailer stop after the ayah
+records and never see it.
+
+  python3 tools/fetch_sample.py [surah...]                 # audio + timings
+  python3 tools/fetch_sample.py --timings-only [surah...]  # rebuild .qtm only
 """
 import json
 import os
@@ -87,12 +98,13 @@ def _slice(full_mp3, start_ms, end_ms, out_mp3):
     )
 
 
-def process_surah(surah):
+def process_surah(surah, timings_only=False):
     data = _get_json(QDC.format(rid=RECITER_ID, ch=surah))
     af = data["audio_files"][0]
     full_url = af["audio_url"]
     full_mp3 = os.path.join(CACHE, f"{RECITER_DIR}_{surah}.mp3")
-    _download(full_url, full_mp3)
+    if not timings_only:
+        _download(full_url, full_mp3)
 
     # The CDN sometimes serves a DIFFERENT master than the one the API's
     # timings describe (surah 2: API says 8655s/232MB, CDN serves 9685s/137MB —
@@ -102,7 +114,8 @@ def process_surah(surah):
     # everyayah's per-ayah clips, which are cut from the master the segment
     # timeline was built for (verified by cross-correlation + qtm span match).
     api_dur = af.get("duration")   # ms, describes the timeline's master
-    swapped = bool(api_dur) and abs(_duration_ms(full_mp3) - api_dur) > 5000
+    swapped = (not timings_only and bool(api_dur)
+               and abs(_duration_ms(full_mp3) - api_dur) > 5000)
     if swapped:
         print(f"  !! CDN file duration {_duration_ms(full_mp3)}ms != API "
               f"{api_dur}ms — timeline mismatch; using everyayah per-ayah clips")
@@ -131,7 +144,11 @@ def process_surah(surah):
         # from everyayah when the CDN's full file doesn't match the timeline.
         out_mp3 = os.path.join(AUDIO_ROOT, str(surah), f"{ayah}.mp3")
         try:
-            if swapped:
+            if timings_only:
+                if not os.path.exists(out_mp3):
+                    print(f"  !! no audio for {surah}:{ayah} — skipping")
+                    continue
+            elif swapped:
                 _download_force(EVERYAYAH.format(s=surah, a=ayah), out_mp3)
             else:
                 _slice(full_mp3, base, end, out_mp3)
@@ -141,7 +158,9 @@ def process_surah(surah):
         # Word timings, normalized to ayah start. Segments are usually
         # [word_no, start_ms, end_ms] but some come back [start_ms, end_ms] — take
         # the last two as start/end either way.
-        words = [(int(seg[-2] - base), int(seg[-1] - base))
+        # The word number is only present in the 3-field form (0 = unknown).
+        words = [(int(seg[-2] - base), int(seg[-1] - base),
+                  int(seg[0]) if len(seg) >= 3 and 0 < seg[0] < 256 else 0)
                  for seg in vt.get("segments", []) if len(seg) >= 2]
         ayat.append((ayah, words))
         print(f"  {surah}:{ayah}  {end-base}ms  {len(words)} words")
@@ -153,8 +172,11 @@ def process_surah(surah):
         f.write(struct.pack("<4sHHHH", b"QNTM", 1, surah, len(ayat), 0))
         for ayah, words in ayat:
             f.write(struct.pack("<HH", ayah, len(words)))
-            for (s0, s1) in words:
+            for (s0, s1, _) in words:
                 f.write(struct.pack("<II", max(0, s0), max(0, s1)))
+        f.write(b"QNWI")
+        for ayah, words in ayat:
+            f.write(bytes(w for (_, _, w) in words))
     print(f"wrote {out}  ({len(ayat)} ayat)")
 
 
@@ -162,12 +184,14 @@ def main():
     import sys
     # Optional surah numbers on the CLI regenerate just those (e.g. re-slice a
     # single surah after the timestamp_to fix); no args = the whole SAMPLE set.
-    surahs = [int(a) for a in sys.argv[1:]] or SAMPLE
+    args = sys.argv[1:]
+    timings_only = "--timings-only" in args
+    surahs = [int(a) for a in args if not a.startswith("--")] or SAMPLE
     os.makedirs(CACHE, exist_ok=True)
     for surah in surahs:
         print(f"surah {surah} reciter={RECITER_DIR}")
         try:
-            process_surah(surah)
+            process_surah(surah, timings_only)
         except Exception as e:
             print(f"  !! surah {surah} failed: {e} — skipping")
 

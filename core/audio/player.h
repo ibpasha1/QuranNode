@@ -38,6 +38,13 @@ typedef struct {
     struct HalAudioClip *clip;
     TimingTable timing;
     bool  timing_ok;
+    // Wall-clock of the previous player_update(), so the highlight lookup can
+    // measure the frame interval and predict the playhead forward to when the
+    // pixels actually reach the panel (see player_update).
+    uint32_t hl_prev_ms;
+    // Ayah we've already asked the HAL to prefetch for the upcoming transition
+    // (0 = none); reset on each clip open so the next one is requested afresh.
+    int   prefetch_ayah;
 
     // "This ayah was actually heard" signal, for the reading tracker. done_seq
     // ticks once per clip that reached its natural end after most of it played;

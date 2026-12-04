@@ -27,3 +27,6 @@ fp-info-cache
 .history/
 ~*.lck
 *.lck
+
+# JLCPCB/EasyEDA library footprints fetched by jlc_orient.py
+.jlc_cache/

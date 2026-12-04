@@ -39,6 +39,13 @@
 //     still play off the DAC's line-out jack). Replaces the MAX98357 SD pin. ---
 #define PIN_AMP_EN          18
 
+// --- Headphone-insert detect: jack tip-switch -> 100k -> GPIO46, with 1M pull-up and
+//     1u to GND at the pin (the tip carries +/-3 V audio when no plug is in, so the pin
+//     must only see the filtered level). Plug inserted -> switch opens -> HIGH (~1.5 s);
+//     no plug -> ~0.3 V = LOW. GPIO46 is a strapping pin: the 1M cannot beat its reset
+//     pull-down, so it straps LOW even with headphones in. ---
+#define PIN_HP_DETECT       46
+
 // --- I2S IN: INMP441 MEMS mic (I2S_NUM_1). L/R->GND ---
 #define PIN_MIC_SCK         7
 #define PIN_MIC_WS          8
@@ -68,5 +75,7 @@
 // --- Soft-latch power hold. Press-and-hold the centre D-pad (PIN_SW_MID) turns on
 //     Q_PWR (P-FET) via hardware; drive PIN_PWR_HOLD HIGH *as early as possible* in
 //     boot to latch power on so the user can release the button. Drive it LOW to
-//     power the device off in software. (Replaces the mechanical on/off switch.) ---
+//     power the device off in software. (Replaces the mechanical on/off switch.)
+//     Handled in hal/esp32/power_esp32.c: hold centre 2 s = off (deep sleep while USB
+//     is plugged in, since USB holds the latch on); held from boot for 4 s = recovery. ---
 #define PIN_PWR_HOLD        48   // -> Q_HOLD gate; HIGH = stay on, LOW = shut down

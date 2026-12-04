@@ -178,23 +178,33 @@ bool ayah_word_box(const AyahGlyphs *g, int i, AtWordBox *out)
     return true;
 }
 
-void arabic_draw_ayah(Canvas *c, int x, int y, const AyahGlyphs *g,
-                      color_t color, int highlight_word, color_t hl_color)
+void arabic_draw_ayah_clipped(Canvas *c, int x, int y, const AyahGlyphs *g,
+                              color_t color, int highlight_word, color_t hl_color,
+                              int clip_top, int clip_bot)
 {
+    // Clamp the band to the canvas so callers can pass a raw [top,bot) region.
+    if (clip_top < 0) clip_top = 0;
+    if (clip_bot > c->height) clip_bot = c->height;
+
     // Highlight the recited word first, so the tinted glyphs land on top of it.
+    // Clamp its rect to the band so it can't bleed past a tall ayah's cutoff.
     if (highlight_word >= 0 && highlight_word < g->n_words) {
         AtWordBox b;
         if (ayah_word_box(g, highlight_word, &b)) {
             int pad = 2;
-            canvas_rect_rounded_fill(c, x + b.x - pad, y + b.y - pad,
-                                     b.w + 2 * pad, b.h + 2 * pad, 3, hl_color);
+            int ry0 = y + b.y - pad, ry1 = ry0 + b.h + 2 * pad;
+            if (ry0 < clip_top) ry0 = clip_top;
+            if (ry1 > clip_bot) ry1 = clip_bot;
+            if (ry1 > ry0)
+                canvas_rect_rounded_fill(c, x + b.x - pad, ry0,
+                                         b.w + 2 * pad, ry1 - ry0, 3, hl_color);
         }
     }
 
     const uint8_t *a = g->alpha;
     for (int yy = 0; yy < g->h; yy++) {
         int cy = y + yy;
-        if (cy < 0 || cy >= c->height) { a += g->w; continue; }
+        if (cy < clip_top || cy >= clip_bot) { a += g->w; continue; }
         for (int xx = 0; xx < g->w; xx++) {
             uint8_t cov = a[xx];
             if (cov == 0) continue;
@@ -205,6 +215,13 @@ void arabic_draw_ayah(Canvas *c, int x, int y, const AyahGlyphs *g,
         }
         a += g->w;
     }
+}
+
+void arabic_draw_ayah(Canvas *c, int x, int y, const AyahGlyphs *g,
+                      color_t color, int highlight_word, color_t hl_color)
+{
+    arabic_draw_ayah_clipped(c, x, y, g, color, highlight_word, hl_color,
+                             0, c->height);
 }
 
 int arabic_draw_ayah_centered(Canvas *c, int y, const AyahGlyphs *g,

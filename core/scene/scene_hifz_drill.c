@@ -48,6 +48,8 @@ static bool s_applied;          // grades committed to hifz on completion
 static GlyphPack s_pack;
 static bool s_pack_ok;
 static int  s_pack_surah = -1;
+static int  s_pack_tier  = -1;   // index into SIZE_TIER of the live pack
+static int  s_pack_seg   = -1;   // segment the pack was last chosen for
 
 static int  s_grade_sel;        // 0 = GOT, 1 = SHAKY, 2 = NO
 static const char *s_toast;
@@ -143,6 +145,7 @@ static void on_enter(void)
     if (n <= 0) { scene_switch(SCENE_HIFZ); return; }
 
     open_pack(surah);
+    s_pack_seg = -1;   // force choose_pack to size the first segment on render
     s_wm_ok = wordmeaning_open(&s_wm, surah);   // absent until the fetch is run
 
     HifzDrillCfg cfg = {
@@ -158,6 +161,7 @@ static void on_leave(void)
     hifz_drill_end();
     hal_mic_stop();
     if (s_pack_ok) { glyphpack_close(&s_pack); s_pack_ok = false; s_pack_surah = -1; }
+    s_pack_tier = -1; s_pack_seg = -1;
     if (s_wm_ok) { wordmeaning_close(&s_wm); s_wm_ok = false; }
     // Free the big capture buffers — finding 4: two scenes would otherwise pin
     // ~6.4 MB of PSRAM between them.
@@ -334,6 +338,63 @@ static int draw_seg_ayah(Canvas *c, int surah, int ayah, int wlo, int whi,
 #define BAND_GAP 8
 #define BAND_MAX_AYAT 32
 
+// Band geometry — must match on_render's band_top/band_bot below, so the
+// adaptive font measures against the same space it will render into.
+#define DRILL_BAND_TOP 34
+#define DRILL_BAND_BOT (CANVAS_HEIGHT - THEME_KEYBAR_H - 76)
+
+// Drill font tiers, LARGEST first. Capped at "lg": xl/xxl never fit a drill
+// segment, and the point is to show the whole segment at once. The old code
+// force-loaded "sm" for every segment — tiny even for a 3-word ayah. Now we pick
+// the largest tier whose whole segment still fits the band without scrolling,
+// falling back to "sm" (with teleprompter scroll) only for long segments.
+static const char *SIZE_TIER[] = { "lg", "md", "sm" };
+#define N_TIER ((int)(sizeof(SIZE_TIER) / sizeof(SIZE_TIER[0])))
+
+// Stacked pixel height of a segment's ayat in an (already-open) pack.
+static int seg_height_in(GlyphPack *gp, int surah, const HifzSeg *s)
+{
+    int total = 0, n = 0;
+    for (int a = s->a0; a <= s->a1 && n < BAND_MAX_AYAT; a++, n++) {
+        int w = 0, h = 0;
+        if (glyphpack_dims(gp, surah, a, &w, &h)) total += h + BAND_GAP;
+    }
+    return total > 0 ? total - BAND_GAP : 0;
+}
+
+// Pick + open the largest-fitting pack for this segment. Cheap: measuring only
+// reads a pack's index (glyphpack_dims streams no blobs). Re-runs only when the
+// segment changes.
+static void choose_pack(int surah, const HifzSeg *s, int seg_idx)
+{
+    if (s_pack_ok && s_pack_surah == surah && s_pack_seg == seg_idx) return;
+    s_pack_seg = seg_idx;
+
+    const int band_h = DRILL_BAND_BOT - DRILL_BAND_TOP;
+    int want = N_TIER - 1;   // default to the smallest tier
+    for (int t = 0; t < N_TIER; t++) {
+        char path[48];
+        snprintf(path, sizeof path, "packs/reader_%s%s/%d.qgp",
+                 SIZE_TIER[t], g_prefs.tajweed ? "_tj" : "", surah);
+        GlyphPack tmp; memset(&tmp, 0, sizeof tmp);
+        if (!glyphpack_open(&tmp, path)) continue;
+        int h = seg_height_in(&tmp, surah, s);
+        glyphpack_close(&tmp);
+        if (h > 0 && h <= band_h) { want = t; break; }   // largest that fits
+    }
+    if (s_pack_ok && s_pack_surah == surah && s_pack_tier == want) return;  // unchanged
+
+    if (s_pack_ok) { glyphpack_close(&s_pack); s_pack_ok = false; }
+    char path[48];
+    snprintf(path, sizeof path, "packs/reader_%s%s/%d.qgp",
+             SIZE_TIER[want], g_prefs.tajweed ? "_tj" : "", surah);
+    s_pack_ok = glyphpack_open(&s_pack, path);
+    if (!s_pack_ok)   // fall back to whatever the reader would use
+        s_pack_ok = glyphpack_open(&s_pack, prefs_font_pack(surah));
+    s_pack_surah = surah;
+    s_pack_tier = want;
+}
+
 static void render_band(Canvas *c, int band_top, int band_bot)
 {
     const HifzSeg *s = hifz_drill_cur_seg();
@@ -342,6 +403,7 @@ static void render_band(Canvas *c, int band_top, int band_bot)
     VeilMode vm; int vpct;
     hifz_drill_veil(&vm, &vpct);
     int surah = hifz_drill_surah();
+    choose_pack(surah, s, hifz_drill_seg());   // largest font that fits this segment
 
     // The meaning sheet reveals the text (veil off) and highlights the word.
     int sel_ayah = -1, sel_w = -1;
@@ -422,8 +484,8 @@ static void render_assess(Canvas *c, int y)
             canvas_rect(c, 20, ry, CANVAS_WIDTH - 40, 34, THEME_GRID);
         }
         color_t fg = sel ? THEME_SEL_TEXT : THEME_TEXT;
-        font_draw_string(c, 34, ry + 5, &font_small, L[i], fg);
-        font_draw_string(c, 34, ry + 21, &font_tiny, H[i],
+        ui_text(c, 34, ry + 5, &ui_font_body, L[i], fg);
+        ui_text(c, 34, ry + 21, &ui_font_cap, H[i],
                          sel ? THEME_SEL_TEXT : THEME_DIM);
     }
 }
@@ -433,10 +495,10 @@ static void render_countdown(Canvas *c, int y)
     // The timed rep gives silence a shape: a shrinking bar at the recite tempo.
     uint32_t rem = hifz_drill_rep_remaining(plat_millis());
     int reps = hifz_drill_reps(), rep = hifz_drill_rep();
-    char t[24];
+    char t[32];
     if (reps > 1) snprintf(t, sizeof t, "rep %d / %d", rep + 1, reps);
     else          snprintf(t, sizeof t, "%s", rem ? "reciting..." : "");
-    font_draw_string_centered(c, y, &font_tiny, t, THEME_DIM);
+    ui_text_centered(c, y, &ui_font_cap, t, THEME_DIM);
     // A rough 0..1 fill: full at rep start, empties as the deadline nears.
     float f = rem > 3000 ? 1.f : (float)rem / 3000.f;
     canvas_progress_bar(c, 40, y + 12, CANVAS_WIDTH - 80, 4, f,
@@ -462,22 +524,22 @@ static void render_sheet(Canvas *c, int top)
 
     char pos[24];
     snprintf(pos, sizeof pos, "word %d / %d", s_selw + 1, total);
-    font_draw_string(c, 12, top + 6, &font_tiny, pos, THEME_LABEL);
-    font_draw_string_right(c, CANVAS_WIDTH - 12, top + 6, &font_tiny,
+    ui_text(c, 12, top + 6, &ui_font_cap, pos, THEME_LABEL);
+    ui_text_right(c, CANVAS_WIDTH - 12, top + 6, &ui_font_cap,
                            s_wm_ok ? "MEANING" : "no meanings", THEME_DIM);
 
     if (!gloss[0]) {
-        font_draw_string_centered(c, top + 30, &font_small,
+        ui_text_centered(c, top + 30, &ui_font_body,
                                   s_wm_ok ? "(no meaning for this word)"
                                           : "run tools/build_wordmeanings.py",
                                   THEME_DIM);
         return;
     }
     char lines[4][FONT_WRAP_LINE_CAP];
-    int n = font_wrap_lines(&font_small, gloss, CANVAS_WIDTH - 24,
+    int n = ui_wrap_lines(&ui_font_body, gloss, CANVAS_WIDTH - 24,
                             (char (*)[FONT_WRAP_LINE_CAP])lines, 4);
     for (int i = 0; i < n; i++)
-        font_draw_string_centered(c, top + 26 + i * 18, &font_small, lines[i],
+        ui_text_centered(c, top + 26 + i * 18, &ui_font_body, lines[i],
                                   THEME_TEXT);
 }
 
@@ -486,7 +548,7 @@ static void on_render(Canvas *c)
     theme_clear(c);
     DrillPhase ph = hifz_drill_phase();
 
-    char ref[24];
+    char ref[56];
     const HifzSeg *s = hifz_drill_cur_seg();
     int surah = hifz_drill_surah();
     if (s) snprintf(ref, sizeof ref, "%d:%d  seg %d/%d", surah, s->a0,
@@ -507,8 +569,8 @@ static void on_render(Canvas *c)
 
     int iy = CANVAS_HEIGHT - THEME_KEYBAR_H - 68;
     if (s_mic == MIC_REC) {
-        font_draw_string_centered(c, iy, &font_medium, "RECORDING", THEME_BADGE);
-        font_draw_string_centered(c, iy + 20, &font_tiny,
+        ui_text_centered(c, iy, &ui_font_title, "RECORDING", THEME_BADGE);
+        ui_text_centered(c, iy + 20, &ui_font_cap,
                                   s_va.heard ? "reciting... pause when done"
                                              : "recite from memory", THEME_DIM);
         theme_meter(c, 40, iy + 34, CANVAS_WIDTH - 80, 8, s_va.peak);
@@ -518,22 +580,22 @@ static void on_render(Canvas *c)
         render_assess(c, iy - 44);
         // A mic suggestion moves the cursor, never commits — say why it landed.
         if (s_suggest_msg)
-            font_draw_string_centered(c, iy - 58, &font_tiny, s_suggest_msg,
+            ui_text_centered(c, iy - 58, &ui_font_cap, s_suggest_msg,
                                       THEME_ACCENT);
     } else {
-        font_draw_string_centered(c, iy, &font_medium, phase_name(ph),
+        ui_text_centered(c, iy, &ui_font_title, phase_name(ph),
                                   ph == DRILL_LISTEN ? THEME_ACTIVE : THEME_TITLE);
-        font_draw_string_centered(c, iy + 20, &font_tiny, phase_hint(ph), THEME_DIM);
+        ui_text_centered(c, iy + 20, &ui_font_cap, phase_hint(ph), THEME_DIM);
         if (ph == DRILL_ECHO || ph == DRILL_FADE1 || ph == DRILL_FADE2 ||
             ph == DRILL_RECALL || ph == DRILL_CONNECT || ph == DRILL_CHUNK_CONNECT)
             render_countdown(c, iy + 32);
         if (hifz_drill_peeking())
-            font_draw_string_centered(c, iy + 52, &font_tiny,
+            ui_text_centered(c, iy + 52, &ui_font_cap,
                                       "peeking caps you at SHAKY", THEME_BADGE);
     }
 
     if (s_toast_ttl > 0 && s_toast)
-        font_draw_string_centered(c, band_top + 4, &font_tiny, s_toast, THEME_BADGE);
+        ui_text_centered(c, band_top + 4, &ui_font_cap, s_toast, THEME_BADGE);
 
     // Keybar per state.
     if (s_mic == MIC_REC) {

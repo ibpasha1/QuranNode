@@ -87,6 +87,14 @@ bool glyphpack_dims(GlyphPack *gp, int surah, int ayah, int *w, int *h);
 void arabic_draw_ayah(Canvas *c, int x, int y, const AyahGlyphs *g,
                       color_t color, int highlight_word, color_t hl_color);
 
+// Like arabic_draw_ayah, but only rows within [clip_top, clip_bot) are drawn
+// (the highlight rect is clamped to the same band). For laying an ayah into a
+// fixed region — e.g. the quiz's ayah band — so a tall ayah is cut off cleanly
+// instead of overflowing into the UI below it.
+void arabic_draw_ayah_clipped(Canvas *c, int x, int y, const AyahGlyphs *g,
+                              color_t color, int highlight_word, color_t hl_color,
+                              int clip_top, int clip_bot);
+
 // Convenience: horizontally center the ayah in the canvas at vertical `y`.
 // Returns the x it was drawn at.
 int arabic_draw_ayah_centered(Canvas *c, int y, const AyahGlyphs *g,

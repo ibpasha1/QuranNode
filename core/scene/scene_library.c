@@ -119,7 +119,7 @@ static void render_browse(Canvas *c)
 
     int n = entry_count();
     if (n == 0) {
-        font_draw_string_centered(c, CANVAS_HEIGHT / 2 - 4, &font_small,
+        ui_text_centered(c, CANVAS_HEIGHT / 2 - 4, &ui_font_body,
                                   "Empty folder", THEME_DIM);
         theme_hint(c, "BACK up");
         return;
@@ -135,7 +135,7 @@ static void render_browse(Canvas *c)
         char name[64];
         if (is_folder) snprintf(name, sizeof(name), "%s", s_folders[i]);
         else           strip_ext(s_files[i - s_nfolders], name, sizeof(name));
-        font_draw_string(c, 28, y + 5, &font_small, name, col);
+        ui_text(c, 28, y + 5, &ui_font_body, name, col);
     }
 
     // now-playing strip at the bottom if something is loaded
@@ -159,7 +159,7 @@ static void render_playing(Canvas *c)
 {
     theme_header(c, "Now Playing", THEME_TITLE, NULL, THEME_DIM);
 
-    font_draw_string_centered(c, 96, &font_medium, s_track, THEME_TEXT);
+    ui_text_centered(c, 96, &ui_font_title, s_track, THEME_TEXT);
 
     uint32_t pos = s_clip ? hal_audio_pos_ms(s_clip) : 0;
     uint32_t len = s_clip ? hal_audio_len_ms(s_clip) : 0;
@@ -169,12 +169,12 @@ static void render_playing(Canvas *c)
 
     char te[12], tl[12];
     mmss(pos, te, sizeof(te)); mmss(len, tl, sizeof(tl));
-    font_draw_string(c, bx, by + 10, &font_tiny, te, THEME_DIM);
-    font_draw_string_right(c, bx + bw, by + 10, &font_tiny, tl, THEME_DIM);
+    ui_text(c, bx, by + 10, &ui_font_cap, te, THEME_DIM);
+    ui_text_right(c, bx + bw, by + 10, &ui_font_cap, tl, THEME_DIM);
 
     char st[32];
     snprintf(st, sizeof(st), "%s    %.2fx", s_playing ? "> PLAYING" : "|| PAUSED", s_rate);
-    font_draw_string_centered(c, 196, &font_small, st,
+    ui_text_centered(c, 196, &ui_font_body, st,
                               s_playing ? THEME_ACTIVE : THEME_LABEL);
 
     theme_hint(c, "SEL play/pause   ENC speed   <> track   BACK list");

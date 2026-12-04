@@ -10,7 +10,8 @@
 #include "input.h"
 
 typedef enum {
-    SCENE_HOME = 0,   // launcher: continue-reading hero, prayer strip, app list
+    SCENE_SPLASH = 0, // boot splash: "PalmQuran" + Basmalah, then Home
+    SCENE_HOME,       // launcher: continue-reading hero, prayer strip, app list
     SCENE_READER,     // the focus reader (centered ayah + synced recitation)
     SCENE_LOOP,       // ayah-loop / repeat routine editor (hifz)
     SCENE_NAV,        // Surah > Juz > Page > Ayah jump
@@ -22,6 +23,10 @@ typedef enum {
     SCENE_HIFZ_DRILL, // lessons: the talqeen drill for one portion
     SCENE_TAFSIR,     // lessons: the tafsir meaning game dashboard + scope picker
     SCENE_TAFSIR_PLAY,// lessons: the tafsir meaning game (quiz / cloze / assemble)
+    SCENE_LEARN,      // hub grouping the study modes (lessons/meanings/recite/practice)
+    SCENE_WIFI_SETUP, // first-run Wi-Fi onboarding: SoftAP + QR + captive portal
+    SCENE_CIRCLE,     // classroom sync: follow-the-sheikh over ESP-NOW
+    SCENE_ADHAN_CLOCK,// docked prayer-time clock (plugged-in); sounds the adhan
     SCENE_COUNT,
 } SceneID;
 

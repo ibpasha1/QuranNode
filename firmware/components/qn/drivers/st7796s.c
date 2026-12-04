@@ -94,6 +94,63 @@ static void st7796s_backlight_init(ST7796S *dev)
     ledc_channel_config(&ch_conf);
 }
 
+// The panel command config — unlock cmd-2, memory/pixel format, power/gamma,
+// then display ON. Factored out of init so it can be applied TWICE on cold
+// boot (see the double-init in st7796s_init). Idempotent: safe to re-run.
+static void st7796s_apply_config(ST7796S *dev)
+{
+    // --- ST7796S initialization sequence ---
+    // Command Set Control: unlock the manufacturer "command 2" registers so the
+    // power/gamma tuning below takes effect (0xC3 then 0x96 is the ST7796S key).
+    st7796s_cmd_data(dev, 0xF0, (uint8_t[]){0xC3}, 1);
+    st7796s_cmd_data(dev, 0xF0, (uint8_t[]){0x96}, 1);
+    vTaskDelay(pdMS_TO_TICKS(10));   // let the unlock settle before writing cmd-2 regs
+
+    // Memory Access Control: PORTRAIT (320 wide x 480 tall), BGR byte order.
+    // The 4 portrait candidates (BGR bit 0x08 always set):
+    //   0x08 upright but mirrored   0x48 upright + correct  (MX)
+    //   0x88 upside-down            0xC8 upside-down mirror  (MX|MY)
+    // 0x48 = MX|BGR — upright and un-mirrored so Arabic reads right-to-left correctly.
+    st7796s_cmd_data(dev, 0x36, (uint8_t[]){0x48}, 1);
+
+    // Pixel format: 16-bit RGB565
+    st7796s_cmd_data(dev, 0x3A, (uint8_t[]){0x55}, 1);
+
+    // Display Inversion / Frame Rate / power (ST7796S recommended values)
+    st7796s_cmd_data(dev, 0xB4, (uint8_t[]){0x01}, 1);            // 1-dot inversion
+    // Display function control — the 0x3B sets NL = 480 driving lines. If THIS
+    // is what fails to latch on a marginal cold boot, the panel scans fewer
+    // lines and the bottom strip goes dark; give it a moment to take.
+    st7796s_cmd_data(dev, 0xB6, (uint8_t[]){0x80, 0x02, 0x3B}, 3);
+    vTaskDelay(pdMS_TO_TICKS(10));
+    st7796s_cmd_data(dev, 0xE8, (uint8_t[]){0x40, 0x8A, 0x00, 0x00,
+                                            0x29, 0x19, 0xA5, 0x33}, 8);
+    st7796s_cmd_data(dev, 0xC1, (uint8_t[]){0x06}, 1);            // power control 2
+    st7796s_cmd_data(dev, 0xC2, (uint8_t[]){0xA7}, 1);            // power control 3
+    st7796s_cmd_data(dev, 0xC5, (uint8_t[]){0x18}, 1);            // VCOM control
+
+    // Positive / negative gamma
+    st7796s_cmd_data(dev, 0xE0, (uint8_t[]){0xF0, 0x09, 0x0B, 0x06, 0x04,
+                                            0x15, 0x2F, 0x54, 0x42, 0x3C,
+                                            0x17, 0x14, 0x18, 0x1B}, 14);
+    st7796s_cmd_data(dev, 0xE1, (uint8_t[]){0xE0, 0x09, 0x0B, 0x06, 0x04,
+                                            0x03, 0x2B, 0x43, 0x42, 0x3B,
+                                            0x16, 0x14, 0x17, 0x1B}, 14);
+
+    // Re-lock command 2 registers
+    st7796s_cmd_data(dev, 0xF0, (uint8_t[]){0x3C}, 1);
+    st7796s_cmd_data(dev, 0xF0, (uint8_t[]){0x69}, 1);
+    vTaskDelay(pdMS_TO_TICKS(120));
+
+    // Display inversion ON (3.5" ST7796S IPS panels need this for normal colors —
+    // toggle to 0x20 if colors render inverted).
+    st7796s_cmd(dev, 0x21);
+
+    st7796s_cmd(dev, 0x13);  // normal display mode on
+    st7796s_cmd(dev, 0x29);  // display ON
+    vTaskDelay(pdMS_TO_TICKS(20));
+}
+
 esp_err_t st7796s_init(ST7796S *dev, spi_host_device_t host, int freq_hz,
                        int pin_mosi, int pin_clk, int pin_cs,
                        int pin_dc, int pin_rst, int pin_bl)
@@ -183,56 +240,18 @@ esp_err_t st7796s_init(ST7796S *dev, spi_host_device_t host, int freq_hz,
     st7796s_cmd(dev, 0x11);
     vTaskDelay(pdMS_TO_TICKS(150));
 
-    // --- ST7796S initialization sequence ---
-    // Command Set Control: unlock the manufacturer "command 2" registers so the
-    // power/gamma tuning below takes effect (0xC3 then 0x96 is the ST7796S key).
-    st7796s_cmd_data(dev, 0xF0, (uint8_t[]){0xC3}, 1);
-    st7796s_cmd_data(dev, 0xF0, (uint8_t[]){0x96}, 1);
-    vTaskDelay(pdMS_TO_TICKS(10));   // let the unlock settle before writing cmd-2 regs
-
-    // Memory Access Control: PORTRAIT (320 wide x 480 tall), BGR byte order.
-    // The 4 portrait candidates (BGR bit 0x08 always set):
-    //   0x08 upright but mirrored   0x48 upright + correct  (MX)
-    //   0x88 upside-down            0xC8 upside-down mirror  (MX|MY)
-    // 0x48 = MX|BGR — upright and un-mirrored so Arabic reads right-to-left correctly.
-    st7796s_cmd_data(dev, 0x36, (uint8_t[]){0x48}, 1);
-
-    // Pixel format: 16-bit RGB565
-    st7796s_cmd_data(dev, 0x3A, (uint8_t[]){0x55}, 1);
-
-    // Display Inversion / Frame Rate / power (ST7796S recommended values)
-    st7796s_cmd_data(dev, 0xB4, (uint8_t[]){0x01}, 1);            // 1-dot inversion
-    // Display function control — the 0x3B sets NL = 480 driving lines. If THIS
-    // is what fails to latch on a marginal cold boot, the panel scans fewer
-    // lines and the bottom strip goes dark; give it a moment to take.
-    st7796s_cmd_data(dev, 0xB6, (uint8_t[]){0x80, 0x02, 0x3B}, 3);
-    vTaskDelay(pdMS_TO_TICKS(10));
-    st7796s_cmd_data(dev, 0xE8, (uint8_t[]){0x40, 0x8A, 0x00, 0x00,
-                                            0x29, 0x19, 0xA5, 0x33}, 8);
-    st7796s_cmd_data(dev, 0xC1, (uint8_t[]){0x06}, 1);            // power control 2
-    st7796s_cmd_data(dev, 0xC2, (uint8_t[]){0xA7}, 1);            // power control 3
-    st7796s_cmd_data(dev, 0xC5, (uint8_t[]){0x18}, 1);            // VCOM control
-
-    // Positive / negative gamma
-    st7796s_cmd_data(dev, 0xE0, (uint8_t[]){0xF0, 0x09, 0x0B, 0x06, 0x04,
-                                            0x15, 0x2F, 0x54, 0x42, 0x3C,
-                                            0x17, 0x14, 0x18, 0x1B}, 14);
-    st7796s_cmd_data(dev, 0xE1, (uint8_t[]){0xE0, 0x09, 0x0B, 0x06, 0x04,
-                                            0x03, 0x2B, 0x43, 0x42, 0x3B,
-                                            0x16, 0x14, 0x17, 0x1B}, 14);
-
-    // Re-lock command 2 registers
-    st7796s_cmd_data(dev, 0xF0, (uint8_t[]){0x3C}, 1);
-    st7796s_cmd_data(dev, 0xF0, (uint8_t[]){0x69}, 1);
-    vTaskDelay(pdMS_TO_TICKS(120));
-
-    // Display inversion ON (3.5" ST7796S IPS panels need this for normal colors —
-    // toggle to 0x20 if colors render inverted).
-    st7796s_cmd(dev, 0x21);
-
-    st7796s_cmd(dev, 0x13);  // normal display mode on
-    st7796s_cmd(dev, 0x29);  // display ON
-    vTaskDelay(pdMS_TO_TICKS(20));
+    // Double-init: apply the full panel config, let the rail / gate-driver
+    // charge pump reach steady state, then apply it AGAIN. On a marginal cold
+    // boot the first pass can fail to latch NL (0xB6 -> 480 lines) or the power
+    // config before the charge pump is up, leaving the bottom strip dark ("90%
+    // rendered, cured by a warm reboot"). There is no MISO wired to read back
+    // and retry, so a blind second pass once everything is stable is the robust
+    // fix — it costs ~300ms of boot and reliably re-latches the config. The
+    // added timing margins alone (commit 20dfda6) proved insufficient in the
+    // field, so we re-issue rather than just wait longer.
+    st7796s_apply_config(dev);
+    vTaskDelay(pdMS_TO_TICKS(250));
+    st7796s_apply_config(dev);
 
     // Initialize backlight
     st7796s_backlight_init(dev);
@@ -246,13 +265,25 @@ esp_err_t st7796s_init(ST7796S *dev, spi_host_device_t host, int freq_hz,
 esp_err_t st7796s_send_framebuffer(ST7796S *dev, const uint8_t *buf, size_t len)
 {
     (void)len;  // source size is fixed at SRC_W*SRC_H; output is the full panel
+    return st7796s_send_rows(dev, buf, 0, ST7796S_OUT_H - 1);
+}
 
-    // Address the whole panel — the upscaled image fills it edge to edge.
+// Push only output rows y0..y1 (inclusive) of the framebuffer. A full frame is
+// ~61ms of SPI at 40MHz; when just a word highlight changed, sending its row
+// band instead keeps the frame loop fast enough for the highlight to track the
+// recitation. `buf` is always the whole frame.
+esp_err_t st7796s_send_rows(ST7796S *dev, const uint8_t *buf, int y0, int y1)
+{
+    if (y0 < 0) y0 = 0;
+    if (y1 > ST7796S_OUT_H - 1) y1 = ST7796S_OUT_H - 1;
+    if (y0 > y1) return ESP_OK;
+
+    // Full width, rows y0..y1 — the image fills the panel edge to edge.
     st7796s_cmd_data(dev, 0x2A, (uint8_t[]){
         0x00, 0x00, (ST7796S_OUT_W - 1) >> 8, (ST7796S_OUT_W - 1) & 0xFF
     }, 4);
     st7796s_cmd_data(dev, 0x2B, (uint8_t[]){
-        0x00, 0x00, (ST7796S_OUT_H - 1) >> 8, (ST7796S_OUT_H - 1) & 0xFF
+        y0 >> 8, y0 & 0xFF, y1 >> 8, y1 & 0xFF
     }, 4);
     st7796s_cmd(dev, 0x2C);  // memory write
 
@@ -270,8 +301,8 @@ esp_err_t st7796s_send_framebuffer(ST7796S *dev, const uint8_t *buf, size_t len)
     const int band_rows = s_band_rows;
 
     gpio_set_level(dev->pin_dc, 1);
-    for (int oy = 0; oy < ST7796S_OUT_H; oy += band_rows) {
-        int rows = ST7796S_OUT_H - oy;
+    for (int oy = y0; oy <= y1; oy += band_rows) {
+        int rows = y1 + 1 - oy;
         if (rows > band_rows) rows = band_rows;
 
 #if (ST7796S_SRC_W == ST7796S_OUT_W) && (ST7796S_SRC_H == ST7796S_OUT_H)

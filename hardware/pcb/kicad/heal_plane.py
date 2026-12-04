@@ -1,67 +1,53 @@
 #!/usr/bin/env python3
-"""Pipeline step (e2), run AFTER finalize.py: close the last three +3V3 gaps
-that FreeRouting cannot see. FR assumes the In2 +3V3 plane is solid, but GND
-via fences split it into islands in the power corridor, and the INMP441's tiny
-0.3 mm 3V3 pad gets no fanout.
+"""Pipeline step (e2), run AFTER finalize.py: finish the TPS63020 (VSON-14, 0.5 mm
+pitch) pad escapes that FreeRouting leaves open.
 
-The fixes below are POSITION-SPECIFIC to the committed qurannode.ses (build +
-FR -mt 1 + finalize are deterministic, so a rebuild reproduces the same
-coordinates). If you change the netlist, placement, or re-route, re-derive
-them: run kicad-cli DRC, look at the unconnected pairs, and pick bridge paths
-clear of other-net vias/holes on the target layer (obstacle dump recipe in
-HANDOFF §4). Verify with kicad-cli DRC afterwards — that is the ground truth.
+FR reliably routes ONE pad of each multi-pin node (VOUT 4-5, L2 6-7, L1 8-9, VIN
+10-11-12) and then cannot fit its class-width track onto the neighbour 0.5 mm away,
+and it will not run a GND signal pin into the exposed pad. Both are the standard
+hand-layout moves, done here geometrically (no hard-coded coordinates, so this
+survives re-placement / re-routing):
 
-Fixes (all +3V3, verified 0 unconnected / 0 electrical DRC faults):
-  1. B.Cu bridge between plane vias (36.36,110.46)->(42.46,110.32), elbow at
-     (38.30,109.70) to clear the GND via at (38.26,110.45): joins the In2
-     island x37.9..45.7 back to the main plane.
-  2. B.Cu bridge (15.25,105.01)->(16.40,102.12) between plane vias: joins the
-     In2 island x16.1..19.8 back to the main plane.
-  3. MK1 (INMP441) pad 3 fanout: F.Cu stub south from inside the pad
-     (9.40,106.30)->(9.40,107.60) + via to the plane. Stub starts 0.11 mm off
-     pad-centre so it keeps >=0.25 mm from the mic port NPTH at (9.40,105.51);
-     south is the only clear direction (port N, MIC_SD W, GND E).
-Idempotent: skips anything already present.
+  * same-net pads that are adjacent in a pad column are bridged pad-centre to
+    pad-centre with a pad-width track;
+  * GND signal pads get a straight stub into the GND exposed pad.
+
+(The old version of this step bridged +3V3 plane islands at fixed coordinates; the
+planes are solid now that signals are kept off In1/In2 -- see build_board.py.)
+Verify with kicad-cli DRC afterwards: expect 0 unconnected.
 """
-import os, pcbnew
+import os, json, pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PCB = os.path.join(HERE, "qurannode.kicad_pcb")
-W, VIA_D, VIA_DRILL = 0.25, 0.6, 0.3
+PCB  = os.path.join(HERE, "qurannode.kicad_pcb")
+REG  = json.load(open(os.path.join(HERE, "placement_hints.json")))["tag"]["REG"]
+W    = 0.25                                   # just under the 0.27 mm pad width
 
-def mm(v): return pcbnew.FromMM(v)
+b  = pcbnew.LoadBoard(PCB)
+fp = b.FindFootprintByReference(REG)
+smd = [p for p in fp.Pads() if p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD]
+ep  = max(smd, key=lambda p: p.GetSize().x * p.GetSize().y)          # exposed pad
+pins = [p for p in smd if p is not ep]
 
-b = pcbnew.LoadBoard(PCB)
-net = b.FindNet("+3V3")
-
-TRACKS = [  # (x1,y1,x2,y2, layer)
-    (36.36, 110.46, 38.30, 109.70, pcbnew.B_Cu),   # island bridge 1a
-    (38.30, 109.70, 42.46, 110.32, pcbnew.B_Cu),   # island bridge 1b
-    (15.25, 105.01, 16.40, 102.12, pcbnew.B_Cu),   # island bridge 2
-    (9.40,  106.30,  9.40, 107.60, pcbnew.F_Cu),   # MK1.3 fanout stub
-]
-VIAS = [(9.40, 107.60)]                             # MK1.3 fanout via
-
-have_t = set()
-have_v = set()
-for t in b.GetTracks():
-    if t.Type() == pcbnew.PCB_VIA_T:
-        have_v.add((t.GetStart().x, t.GetStart().y))
-    else:
-        have_t.add((t.GetStart().x, t.GetStart().y, t.GetEnd().x, t.GetEnd().y, t.GetLayer()))
+def track(a, c, net):
+    t = pcbnew.PCB_TRACK(b)
+    t.SetStart(pcbnew.VECTOR2I(a[0], a[1])); t.SetEnd(pcbnew.VECTOR2I(c[0], c[1]))
+    t.SetWidth(pcbnew.FromMM(W)); t.SetLayer(pcbnew.F_Cu); t.SetNetCode(net)
+    b.Add(t)
 
 added = 0
-for x1, y1, x2, y2, lay in TRACKS:
-    if (mm(x1), mm(y1), mm(x2), mm(y2), lay) in have_t: continue
-    t = pcbnew.PCB_TRACK(b)
-    t.SetStart(pcbnew.VECTOR2I(mm(x1), mm(y1))); t.SetEnd(pcbnew.VECTOR2I(mm(x2), mm(y2)))
-    t.SetWidth(mm(W)); t.SetLayer(lay); t.SetNet(net); b.Add(t); added += 1
-for x, y in VIAS:
-    if (mm(x), mm(y)) in have_v: continue
-    v = pcbnew.PCB_VIA(b)
-    v.SetPosition(pcbnew.VECTOR2I(mm(x), mm(y)))
-    v.SetWidth(mm(VIA_D)); v.SetDrill(mm(VIA_DRILL)); v.SetNet(net); b.Add(v); added += 1
+pitch = pcbnew.FromMM(0.5)
+for p in pins:
+    pp = p.GetPosition()
+    for q in pins:
+        qp = q.GetPosition()
+        # the next pad down the same column, same net
+        if p.GetNetCode() == q.GetNetCode() and pp.x == qp.x and 0 < qp.y - pp.y <= pitch * 1.1:
+            track((pp.x, pp.y), (qp.x, qp.y), p.GetNetCode()); added += 1
+    if p.GetNetCode() == ep.GetNetCode():                             # GND pin -> exposed pad
+        ex = ep.GetPosition().x + (1 if pp.x > ep.GetPosition().x else -1) * ep.GetSize().x // 4
+        track((pp.x, pp.y), (ex, pp.y), p.GetNetCode()); added += 1
 
 pcbnew.ZONE_FILLER(b).Fill(b.Zones())
 pcbnew.SaveBoard(PCB, b)
-print(f"heal_plane: added {added} items (tracks+vias); run kicad-cli DRC to confirm 0 unconnected")
+print(f"heal_plane: added {added} pad-escape tracks on {REG}; run kicad-cli DRC to confirm 0 unconnected")

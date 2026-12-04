@@ -170,8 +170,13 @@ static void load_ayah(int surah, int ayah)
     s_state = TEA_READY;
 }
 
+// Where BACK returns to: the Learn hub when launched from there, else Home.
+static SceneID s_back = SCENE_HOME;
+
 static void on_enter(void)
 {
+    SceneID ret = scene_take_return();
+    s_back = (ret == SCENE_COUNT) ? SCENE_HOME : ret;
     // +64B slop: the training saver shifts the PCM right to prepend a WAV
     // header in place (single-buffer hal_state_save).
     if (!s_rec) s_rec = malloc(REC_MAX_N * sizeof(int16_t) + 64);
@@ -638,15 +643,15 @@ static void on_render(Canvas *c)
 
     switch (s_state) {
     case TEA_NO_DATA:
-        font_draw_string_centered(c, 200, &font_small, "No audio for this ayah",
+        ui_text_centered(c, 200, &ui_font_body, "No audio for this ayah",
                                   THEME_DIM);
-        font_draw_string_centered(c, 224, &font_tiny,
+        ui_text_centered(c, 224, &ui_font_cap,
                                   "Copy the repo's sdcard/ to the card", THEME_DIM);
         break;
     case TEA_NO_MIC:
-        font_draw_string_centered(c, 200, &font_small, "No microphone",
+        ui_text_centered(c, 200, &ui_font_body, "No microphone",
                                   THEME_DIM);
-        font_draw_string_centered(c, 224, &font_tiny,
+        ui_text_centered(c, 224, &ui_font_cap,
                                   "Mic capture isn't available here yet",
                                   THEME_DIM);
         break;
@@ -665,12 +670,12 @@ static void on_render(Canvas *c)
             bool sel = (i == s_pick_row);
             if (sel) theme_sel_block(c, 16, ry, CANVAS_WIDTH - 32, 32);
             color_t fg = sel ? THEME_SEL_TEXT : THEME_TEXT;
-            font_draw_string(c, 28, ry + 7, &font_small, lbl[i],
+            ui_text(c, 28, ry + 7, &ui_font_body, lbl[i],
                              sel ? THEME_SEL_TEXT : THEME_DIM);
             if (val[i][0])
-                font_draw_string_right(c, CANVAS_WIDTH - 28, ry + 7, &font_small, val[i], fg);
+                ui_text_right(c, CANVAS_WIDTH - 28, ry + 7, &ui_font_body, val[i], fg);
         }
-        font_draw_string_centered(c, y + 5 * 42 + 14, &font_tiny,
+        ui_text_centered(c, y + 5 * 42 + 14, &ui_font_cap,
                                   "< > change   OK next   BK back", THEME_DIM);
         break;
     }
@@ -691,7 +696,7 @@ static void on_render(Canvas *c)
         draw_ayah_listen(c, band_top, band_bot, hl, listening);
         draw_status_band(c, band_bot);
         int iy = CANVAS_HEIGHT - THEME_KEYBAR_H - 52;
-        font_draw_string_centered(c, iy, &font_medium,
+        ui_text_centered(c, iy, &ui_font_title,
                                   listening ? "LISTEN" : "READY",
                                   listening ? THEME_ACTIVE : THEME_TITLE);
         if (!listening && s_share) {
@@ -699,9 +704,9 @@ static void on_render(Canvas *c)
             const char *url = hal_ota_url();
             snprintf(u, sizeof(u), "%stakes  <- download here",
                      url ? url : "wifi connecting... ");
-            font_draw_string_centered(c, iy + 26, &font_tiny, u, THEME_ACTIVE);
+            ui_text_centered(c, iy + 26, &ui_font_cap, u, THEME_ACTIVE);
         } else
-        font_draw_string_centered(c, iy + 26, &font_tiny,
+        ui_text_centered(c, iy + 26, &ui_font_cap,
                                   listening ? "your turn is next - follow along"
                                   : s_ready_hint ? s_ready_hint
                                   : s_style == STYLE_REPEAT ? "Repeat after the reciter - OK to start"
@@ -734,14 +739,14 @@ static void on_render(Canvas *c)
             char t[40];
             snprintf(t, sizeof(t), "TAKE %d/%d - %s", s_train + 1, TRAIN_TOTAL,
                      s_va.heard ? "hearing you" : "go");
-            font_draw_string_centered(c, iy, &font_small, t,
+            ui_text_centered(c, iy, &ui_font_body, t,
                                       s_va.heard ? THEME_ACTIVE : THEME_BADGE);
-            font_draw_string_centered(c, iy + 20, &font_tiny, label, THEME_TEXT);
+            ui_text_centered(c, iy + 20, &ui_font_cap, label, THEME_TEXT);
         } else {
-            font_draw_string_centered(c, iy, &font_medium,
+            ui_text_centered(c, iy, &ui_font_title,
                                       s_va.heard ? "FOLLOWING YOU" : "RECITE",
                                       s_va.heard ? THEME_ACTIVE : THEME_BADGE);
-            font_draw_string_centered(c, iy + 26, &font_tiny,
+            ui_text_centered(c, iy + 26, &ui_font_cap,
                                       s_va.heard ? "reading along - pause when you finish"
                                                  : "start reciting - I'll follow along",
                                       THEME_DIM);
@@ -759,15 +764,15 @@ static void on_render(Canvas *c)
         train_label(s_train, &label, tag, sizeof(tag));
         char t[48];
         snprintf(t, sizeof(t), "TRAINING  %d / %d", s_train + 1, TRAIN_TOTAL);
-        font_draw_string_centered(c, iy, &font_small, t, THEME_TITLE);
-        font_draw_string_centered(c, iy + 20, &font_small, label, THEME_TEXT);
+        ui_text_centered(c, iy, &ui_font_body, t, THEME_TITLE);
+        ui_text_centered(c, iy + 20, &ui_font_body, label, THEME_TEXT);
         if (s_share) {   // Wi-Fi sharing line takes priority: show the URL
             const char *url = hal_ota_url();
             snprintf(t, sizeof(t), "%stakes  <- download here",
                      url ? url : "wifi connecting... ");
-            font_draw_string_centered(c, iy + 40, &font_tiny, t, THEME_ACTIVE);
+            ui_text_centered(c, iy + 40, &ui_font_cap, t, THEME_ACTIVE);
         } else {
-            font_draw_string_centered(c, iy + 40, &font_tiny,
+            ui_text_centered(c, iy + 40, &ui_font_cap,
                                       s_ready_hint ? s_ready_hint
                                                    : "OK records - it saves and moves on",
                                       s_ready_hint ? THEME_BADGE : THEME_DIM);
@@ -791,20 +796,20 @@ static void on_render(Canvas *c)
             snprintf(line, sizeof(line), "MashaAllah - all matched");
         else
             snprintf(line, sizeof(line), "%d/%d matched - review", ng, s_nwords);
-        font_draw_string(c, 12, py + 8, &font_small, line,
+        ui_text(c, 12, py + 8, &ui_font_body, line,
                          ng == s_nwords ? THEME_ACTIVE : THEME_TEXT);
         // Selected-word detail, clearly scoped to that word.
         const ReciteWord *w = &s_words[s_sel_word];
         canvas_rect_fill(c, 12, py + 28, 24, 3, verdict_color(w->verdict));
         snprintf(line, sizeof(line), "word %d: %s", s_sel_word + 1,
                  verdict_text(w->verdict));
-        font_draw_string(c, 44, py + 26, &font_tiny, line,
+        ui_text(c, 44, py + 26, &ui_font_cap, line,
                          verdict_color(w->verdict));
-        font_draw_string(c, 12, py + 44, &font_tiny,
+        ui_text(c, 12, py + 44, &ui_font_cap,
                          s_online ? "scored by teacher server"
                                   : "similarity only - offline estimate",
                          THEME_DIM);
-        font_draw_string_right(c, CANVAS_WIDTH - 12, py + 44, &font_tiny,
+        ui_text_right(c, CANVAS_WIDTH - 12, py + 44, &ui_font_cap,
                                s_online ? "online" : "offline",
                                s_online ? THEME_ACTIVE : THEME_DIM);
         break;
@@ -964,7 +969,7 @@ static void on_input(InputEvent e)
             s_ready_hint = NULL;
             hal_audio_click(false);
             break;
-        case INPUT_BTN_BACK: scene_switch(SCENE_HOME); break;
+        case INPUT_BTN_BACK: scene_switch(s_back); break;
         default: break;
         }
         break;
@@ -1060,7 +1065,7 @@ static void on_input(InputEvent e)
         switch (e.type) {
         case INPUT_NAV_UP: case INPUT_ENC_CCW: change_ayah(-1); break;
         case INPUT_NAV_DOWN: case INPUT_ENC_CW: change_ayah(+1); break;
-        case INPUT_BTN_BACK: scene_switch(SCENE_HOME); break;
+        case INPUT_BTN_BACK: scene_switch(s_back); break;
         default: break;
         }
         break;

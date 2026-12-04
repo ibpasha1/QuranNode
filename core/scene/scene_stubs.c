@@ -13,7 +13,7 @@ static void stub_render(Canvas *c, const char *title, const char *note)
 {
     theme_clear(c);
     theme_header(c, title, THEME_TITLE, NULL, THEME_DIM);
-    font_draw_string_centered(c, CANVAS_HEIGHT / 2 - 4, &font_small, note, THEME_DIM);
+    ui_text_centered(c, CANVAS_HEIGHT / 2 - 4, &ui_font_body, note, THEME_DIM);
     theme_hint(c, "BACK home");
 }
 

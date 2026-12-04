@@ -10,6 +10,7 @@ static SceneID s_return  = SCENE_COUNT;   // SCENE_COUNT = none pending
 
 // Each scene provides a registrar; scene_init calls them so the registry is
 // populated without a central table of externs to keep in sync.
+void scene_splash_register(void);
 void scene_home_register(void);
 void scene_reader_register(void);
 void scene_loop_register(void);
@@ -22,6 +23,10 @@ void scene_hifz_register(void);
 void scene_hifz_drill_register(void);
 void scene_tafsir_register(void);
 void scene_tafsir_play_register(void);
+void scene_learn_register(void);
+void scene_wifi_setup_register(void);
+void scene_circle_register(void);
+void scene_adhan_clock_register(void);
 
 void scene_register(SceneID id, const SceneCallbacks *cb)
 {
@@ -32,6 +37,7 @@ void scene_init(void)
 {
     memset(s_scenes, 0, sizeof(s_scenes));
 
+    scene_splash_register();
     scene_home_register();
     scene_reader_register();
     scene_loop_register();
@@ -44,10 +50,14 @@ void scene_init(void)
     scene_hifz_drill_register();
     scene_tafsir_register();
     scene_tafsir_play_register();
+    scene_learn_register();
+    scene_wifi_setup_register();
+    scene_circle_register();
+    scene_adhan_clock_register();
 
-    s_current = SCENE_HOME;
+    s_current = SCENE_SPLASH;
     if (s_scenes[s_current].on_enter) s_scenes[s_current].on_enter();
-    QN_LOGI(TAG, "scene system ready, current=HOME");
+    QN_LOGI(TAG, "scene system ready, current=SPLASH");
 }
 
 void scene_switch(SceneID id)

@@ -8,6 +8,34 @@ reconciliation). Everything is reproducible from scripts here.
 
 ---
 
+## 0a. Respin v3 (2026-11-27) — READ THIS FIRST, it supersedes parts of §0–§7
+- A design review found v2 DRC-clean but electrically unsound (passives placed at net
+  centroids, signals through the planes, 0.2 mm power). Full list of fixes:
+  `fab/ASSEMBLY-NOTES.md`.
+- **Placement is now hint-driven:** `gen_netlist.py` records, for every passive, the IC
+  pad it must sit next to (`near(part, ic, pad)`) and writes `placement_hints.json`;
+  `build_board.py` places anchors → hand-pinned ICs (`FIXED`) → hinted parts with real
+  rectangle collision checks. Add a `near()` for every new part or the build stops.
+- **DSN rules are post-processed in `build_board.py`:** a 0.4 mm `power` class, and all
+  signals restricted to F.Cu/B.Cu so the In1/In2 planes stay solid.
+- **`heal_plane.py` is now geometric** (bridges same-net TPS63020 pads + GND pins to the
+  exposed pad) — no coordinates pinned to a particular `.ses` any more.
+- KiCad is installed at `~/Applications/KiCad.app`; `build_board.py` finds its footprint
+  libs there (falls back to the mounted DMG). `$KPY`/`$CLI` live under
+  `~/Applications/KiCad.app/Contents/{Frameworks/Python.framework/Versions/3.9/bin/python3,MacOS/kicad-cli}`.
+- **CPL orientation:** after exporting, run `python3 gen_assembly.py && $KPY jlc_orient.py &&
+  python3 gen_assembly.py` — `jlc_orient.py` fits JLCPCB's library footprints onto the
+  placed pads and writes `fab/jlc_orient.json`, which `gen_assembly.py` applies to the CPL.
+- **ESP32 pin table fixed** (was shifted by one from module pin 16): `gen_netlist.py` now
+  cross-checks it against KiCad's symbol and aborts on a mismatch.
+- FreeRouting: `-mp 60 -mt 1` (20 passes left NAV_UP/NAV_R open after the jack-detect
+  parts were added), finishes in ~20 s. DRC: 0 errors, 0 unconnected (silk
+  warnings only).
+- Firmware: `app_main` now drives `PIN_PWR_HOLD` high first thing. GPIO21 still reads the
+  centre button (through a Schottky: LOW ≈ 0.3 V; keep the internal pull-up on).
+
+---
+
 ## 0. TL;DR status (2026-09-16)
 - `qurannode.kicad_pcb` — 4-layer, 62.9 × 150 mm, ~88 parts, GND(In1)/3V3(In2) planes
   + F/B GND pours. **0 unconnected. 0 shorts/clearance/crossing faults.**
@@ -71,7 +99,7 @@ deactivate
 
 # (c) autoroute — FreeRouting (background; takes 1-3 min)
 rm -f qurannode.ses fr.log
-nohup java -jar tools/freerouting-1.9.0.jar -de qurannode.dsn -do qurannode.ses -mp 10 -mt 1 > fr.log 2>&1 &
+nohup java -jar tools/freerouting-1.9.0.jar -de qurannode.dsn -do qurannode.ses -mp 60 -mt 1 > fr.log 2>&1 &
 
 # (d) *** WAIT until FR fully exits AND qurannode.ses exists *** (see gotcha #1)
 #     poll: until ! pgrep -f freerouting-1.9.0 >/dev/null && [ -s qurannode.ses ]; do sleep 3; done
@@ -102,7 +130,7 @@ mkdir -p fab
 | `build_board.py` | pcbnew: parse netlist, enclosure-aligned + size-aware placement, In1/In2 planes, JLC design rules, refs→Fab, export DSN |
 | `finalize.py` | pcbnew: import `.ses`, add F/B GND pours, solid zone fill, report unconnected |
 | `gen_board_outline.py` | board outline + placement anchors from enclosure `params.py` (imported by build_board) |
-| `qurannode.pretty/NAV_5WAY_SMD.kicad_mod` | custom SMD 5-way switch footprint `[VERIFY land pattern]` |
+| `qurannode.pretty/SW_Alps_SKRHABE010.kicad_mod` | Alps SKRHABE010 5-way nav switch (LCSC C139794); land + pin functions from JLCPCB's library part |
 | `qurannode.kicad_pcb/.pro/.sch` | the KiCad project (open the `.pro`) |
 | `../netlist.md` | human-readable schematic (all nets, incl. battery-sense + soft-latch) |
 | `../BOM.csv`, `../DESIGN.md`, `PINOUT-VERIFY.md`, `placement.md` | parts, workflow, verify checklist |
@@ -137,7 +165,7 @@ coordinates in `heal_plane.py`.
 ## 6. Verify before fab (see `PINOUT-VERIFY.md` for the full IC checklist)
 - **IC pin numbers** are best-effort from memory — check each against the real symbol.
   🔴 highest risk: **PCM5102A**, the **DW01A/FS8205A** protection topology.
-- **`NAV_5WAY_SMD` land pattern** — built to a 9.9 mm measurement; match your real part.
+- ~~`NAV_5WAY_SMD` land pattern~~ — replaced in v3 by the Alps SKRHABE010 (7.5 mm body); the enclosure NAV opening/knob (sized for a 9.9 mm switch, 3.9 mm tall) must be reworked to suit.
 - **LCD header Y** (`HDR_OFFSET=49.4` in build_board) — the header-to-glass distance is
   estimated; measure your module's pin-1-to-glass to align the screen to the lid window.
 - **Enclosure not reconciled:** the LCD is now **board-mounted** (was lid-mounted in

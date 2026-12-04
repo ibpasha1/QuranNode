@@ -1,5 +1,12 @@
 # QuranNode mainboard — schematic / netlist
 
+> **Respin v3 (2026-11-27) deltas — `kicad/gen_netlist.py` is the source of truth:**
+> backlight is GPIO15 → 100 R → LCD `LED` pin (Q1 removed); centre button reaches GPIO21
+> through a second BAT54 (`NAV_SNS`); Q_VBUS (2N7002, gate = VBUS via 10k/100k) also pulls
+> `PWR_G` low so USB keeps the board powered; TP4056 PROG = 2 × 1k (600 mA); nav switch mounted at 45°; UART0 on test pads TP1/TP2; **ESP32 module pin table corrected (pin 16 = IO46, pin 40 = GND)**; headphone
+> DC-block caps removed; PAM8302A sits at the speaker connector.
+
+
 Everything you need to capture the schematic in KiCad: every block, pin, net, and
 reference-design passive. Connections are given **by pin *name*** (the KiCad symbol
 labels its pins by name/GPIO), so you wire symbol-pin-to-net without needing package
@@ -124,6 +131,9 @@ PSRAM are internal to the module.
 
 > Amp runs off `VSYS` (battery, up to 4.2 V) for loudness, gated by `AMP_EN`.
 > Headphone path is DAC line-out only (amp off in headphone mode — firmware logic).
+> Jack detect: tip-switch `HP_SW` → 100 k → `HP_DET` (GPIO46), 1 MΩ pull-up, 1 µF to GND.
+> Unplugged the switch sits on the audio line, so the pin only ever sees the filtered
+> level (~0.3 V); plugged it charges to 3.3 V in ~1.3 s.
 
 ## Audio IN — INMP441 (MK1)
 | Pin | Net |

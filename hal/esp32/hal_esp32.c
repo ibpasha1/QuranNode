@@ -20,6 +20,8 @@
 #include "driver/uart.h"
 #include "driver/usb_serial_jtag.h"
 #include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "esp_log.h"
 #include "nvs_flash.h"
 
@@ -36,6 +38,10 @@ static const char *TAG = "HAL";
 
 // Implemented in audio_esp32.c (I2S + MP3 decode).
 void audio_esp32_init(void);
+// Implemented in power_esp32.c (soft-latch power, battery gauge).
+void power_esp32_init(void);
+void power_esp32_tick(void);
+void power_esp32_off(void);
 
 uint32_t plat_millis(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
 
@@ -92,6 +98,18 @@ void hal_clock_restore(void)
 // Marks the clock as authoritative — called by ota_esp32.c once SNTP lands.
 void hal_clock_mark_synced(void) { s_clock_src = QN_CLOCK_SYNCED; }
 
+// Manually set the clock (offline "set the time by hand" path). Steps the
+// system clock, marks it authoritative, and persists it so it survives a reboot.
+void hal_clock_set(int64_t epoch)
+{
+    if (epoch <= CLOCK_VALID_AFTER) return;
+    struct timeval tv = { .tv_sec = (time_t)epoch, .tv_usec = 0 };
+    settimeofday(&tv, NULL);
+    s_clock_src = QN_CLOCK_SYNCED;
+    hal_clock_persist();
+    ESP_LOGI(TAG, "clock set by hand to %lld", (long long)epoch);
+}
+
 // Local offset from a POSIX TZ rule, so DST is handled instead of the old
 // hardcoded -240 (which was silently an hour wrong for ~4 months a year).
 // Override for another zone with -DQN_TZ="..." in platformio.ini build_flags.
@@ -130,6 +148,10 @@ static const NavKey NAV_KEYS[] = {
 };
 #define NAV_N ((int)(sizeof(NAV_KEYS) / sizeof(NAV_KEYS[0])))
 #define LONG_PRESS_MS 500
+// Keep holding the centre past BACK and the device switches off.
+#define POWER_OFF_MS 2000
+// Centre held this long from boot = recovery (see hal_recovery_requested).
+#define RECOVERY_HOLD_MS 4000
 // Hold-to-scroll: after holding a direction REPEAT_DELAY_MS, auto-repeat starting
 // at REPEAT_START_MS and accelerating to REPEAT_MIN_MS (fast-scroll long lists).
 #define REPEAT_DELAY_MS 350
@@ -143,6 +165,10 @@ static int      s_nav_reps[NAV_N];   // repeats this hold (acceleration)
 static bool s_center_down;
 static uint32_t s_center_t0;
 static bool s_center_long_sent;
+// On the mainboard the centre button is also the power button, so it is still
+// down when we boot. Ignore it until it has been released once, or that power-on
+// press would read as BACK and then as power-off.
+static bool s_center_armed;
 
 static void input_init(void)
 {
@@ -184,8 +210,17 @@ static bool poll_nav(InputEvent *out)
         if (!down) s_nav_down[i] = false;
     }
 
-    // Center: short press = SELECT (on release), long hold = BACK (while held).
+    power_esp32_tick();
+
+    // Center: short press = SELECT (on release), long hold = BACK (while held),
+    // keep holding = power off.
     bool cdown = gpio_get_level(PIN_SW_MID) == 0;
+    if (!s_center_armed) {
+        if (!cdown) s_center_armed = true;
+        return false;
+    }
+    if (cdown && s_center_down && plat_millis() - s_center_t0 >= POWER_OFF_MS)
+        power_esp32_off();                            // does not return
     if (cdown && !s_center_down) {
         s_center_down = true; s_center_t0 = plat_millis(); s_center_long_sent = false;
     } else if (cdown && s_center_down && !s_center_long_sent &&
@@ -283,11 +318,17 @@ static void serial_pump(void)
     if (n > 0) parse_bytes(b, n);
 }
 
-// Recovery trigger: 5-way center held at boot. input_init() has already set up
-// PIN_SW_MID as input w/ pull-up (active-low), so held == level 0.
+// Recovery trigger: 5-way center held at boot AND kept held for RECOVERY_HOLD_MS.
+// A plain "held at boot" is not enough: on the mainboard the centre button is the
+// power button, so it is always down when we start. input_init() has already set
+// up PIN_SW_MID as input w/ pull-up (active-low), so held == level 0.
 bool hal_recovery_requested(void)
 {
-    return gpio_get_level(PIN_SW_MID) == 0;
+    for (int ms = 0; ms < RECOVERY_HOLD_MS; ms += 20) {
+        if (gpio_get_level(PIN_SW_MID) != 0) return false;
+        vTaskDelay(pdMS_TO_TICKS(20));
+    }
+    return true;
 }
 
 // -------------------------------------------------------------------------
@@ -329,6 +370,7 @@ bool qn_hal_init(void)
     display_mgr_set_brightness(90);
     input_init();
     serial_init();
+    power_esp32_init();
     audio_esp32_init();   // I2S + MP3 decode (defined in audio_esp32.c)
     ESP_LOGI(TAG, "Al-Fatihah bundled in flash — reader + audio work without SD");
     ESP_LOGI(TAG, "HAL ready (480x320 ST7796S; input: serial keys + 5-way; SD + I2S)");
@@ -337,7 +379,7 @@ bool qn_hal_init(void)
     return true;
 }
 
-void hal_shutdown(void) {}
+void hal_shutdown(void) { power_esp32_off(); }
 bool hal_running(void) { return true; }
 
 void hal_display_push(const uint16_t *fb)
@@ -388,6 +430,7 @@ static const struct { const char *path; const uint8_t *s; const size_t *len; } E
     { "packs/reader_lg/1.qgp",    qn_pack_lg, &qn_pack_lg_len },
     { "packs/reader_lg_tj/1.qgp", qn_pack_lg_tj, &qn_pack_lg_tj_len },
     { "quran/timings/1.qtm",      qn_qtm1,  &qn_qtm1_len },
+    { "quran/trans/1.qtr",        qn_trans1, &qn_trans1_len },
     { "audio/abdulbasit/1/1.mp3", qn_mp3_1, &qn_mp3_1_len },
     { "audio/abdulbasit/1/2.mp3", qn_mp3_2, &qn_mp3_2_len },
     { "audio/abdulbasit/1/3.mp3", qn_mp3_3, &qn_mp3_3_len },
@@ -410,9 +453,32 @@ bool hal_fs_slurp(const char *rel, uint8_t **out_buf, size_t *out_len)
         if (sz >= 0) {
             uint8_t *buf = malloc((size_t)sz);
             if (buf) {
-                size_t got = fread(buf, 1, (size_t)sz, f);
+                // Accumulate: the SD/FATFS layer returns short counts for big
+                // reads, so a single fread of a whole file (a long ayah's audio,
+                // a long surah's timing) can come back short even though it's all
+                // there. Keep reading until satisfied; only a zero-length read
+                // that isn't EOF is a real error.
+                size_t total = 0; int stalls = 0;
+                while (total < (size_t)sz) {
+                    size_t want = (size_t)sz - total;
+                    if (want > 16384) want = 16384;   // cap the burst (see pread)
+                    size_t got = fread(buf + total, 1, want, f);
+                    total += got;
+                    if (got > 0) stalls = 0;   // progress resets the stall count
+                    if (total == (size_t)sz || feof(f)) break;
+                    if (got == 0) {
+                        // Big clips (a long ayah's MP3 runs into the MBs) can
+                        // stall several times before the read clears; bail only
+                        // after many consecutive dead reads, backing off between.
+                        if (++stalls > 10) break;
+                        ESP_LOGW(TAG, "SD slurp stalled %u/%ld (%s), retry %d",
+                                 (unsigned)total, sz, rel, stalls);
+                        clearerr(f);
+                        vTaskDelay(pdMS_TO_TICKS(2));
+                    }
+                }
                 fclose(f);
-                if (got == (size_t)sz) { *out_buf = buf; *out_len = got; return true; }
+                if (total == (size_t)sz) { *out_buf = buf; *out_len = total; return true; }
                 free(buf);
                 return false;
             }
@@ -443,6 +509,29 @@ bool hal_fs_exists(const char *rel)
     return stat(path, &st) == 0;
 }
 
+// --- Device edition (product tier) ---------------------------------------
+// Persisted in the state store (NVS-backed on device). Default when unset is
+// STANDARD, overridable at build time with -DQN_EDITION_DEFAULT=1 for a factory
+// image. Provisioning / an unlock flips it via hal_device_set_edition().
+#ifndef QN_EDITION_DEFAULT
+#define QN_EDITION_DEFAULT 0
+#endif
+
+QnEdition hal_device_edition(void)
+{
+    uint8_t e = QN_EDITION_DEFAULT; size_t got = 0;
+    if (hal_state_load("edition", &e, sizeof(e), &got) && got == sizeof(e))
+        return e == QN_EDITION_ADHAN ? QN_EDITION_ADHAN : QN_EDITION_STANDARD;
+    return QN_EDITION_DEFAULT ? QN_EDITION_ADHAN : QN_EDITION_STANDARD;
+}
+
+void hal_device_set_edition(QnEdition e)
+{
+    uint8_t b = (e == QN_EDITION_ADHAN) ? QN_EDITION_ADHAN : QN_EDITION_STANDARD;
+    hal_state_save("edition", &b, sizeof(b));
+    ESP_LOGI(TAG, "device edition set: %s", b ? "ADHAN" : "STANDARD");
+}
+
 // --- Streaming random-access reads (SD file, else embedded flash array) ----
 struct HalFile { FILE *fp; const uint8_t *mem; size_t mem_len; };
 
@@ -467,8 +556,42 @@ int hal_fs_pread(HalFile *f, void *buf, size_t len, size_t offset)
 {
     if (!f) return -1;
     if (f->fp) {
+        // Read the FULL request even when the SD/FATFS layer hands back a short
+        // count — which it does more often for big reads (a longer surah's index
+        // or a longer ayah's glyph blob). A single short read used to surface as
+        // "this ayah isn't on the SD card" for content that IS present, hence the
+        // "longer ones fail more" symptom. Accumulate chunks until satisfied;
+        // fread advances the position on a partial read, so we just keep going.
+        // A zero-length read is either EOF (return the short count as legitimate)
+        // or a transient I/O error (re-seek and retry a couple times).
         if (fseek(f->fp, (long)offset, SEEK_SET) != 0) return -1;
-        return (int)fread(buf, 1, len, f->fp);
+        uint8_t *p = (uint8_t *)buf;
+        size_t total = 0;
+        int stalls = 0;
+        while (total < len) {
+            // Cap each fread so a big read can't become one long multi-block SD
+            // burst — the same 16KB ceiling the write path (hal_state_save) uses.
+            size_t want = len - total;
+            if (want > 16384) want = 16384;
+            size_t got = fread(p + total, 1, want, f->fp);
+            total += got;
+            if (got > 0) stalls = 0;                   // progress resets the stall count
+            if (total == len || feof(f->fp)) break;    // done, or genuine EOF
+            if (got == 0) {                            // I/O error, not EOF
+                // A big glyph blob under a struggling SD card can stall several
+                // times running before it clears — giving up after a few tries
+                // wrongly surfaced content that IS present as "not on the SD
+                // card". Back off briefly (lets the FATFS/SD layer settle) and
+                // keep retrying; only bail after many CONSECUTIVE dead reads.
+                if (++stalls > 10) break;
+                ESP_LOGW(TAG, "SD read stalled %u/%u at off=%u, retry %d",
+                         (unsigned)total, (unsigned)len, (unsigned)offset, stalls);
+                clearerr(f->fp);
+                vTaskDelay(pdMS_TO_TICKS(2));
+                if (fseek(f->fp, (long)(offset + total), SEEK_SET) != 0) break;
+            }
+        }
+        return (int)total;
     }
     if (offset >= f->mem_len) return 0;
     size_t n = len;
@@ -539,5 +662,47 @@ bool hal_state_load(const char *name, void *buf, size_t cap, size_t *out_len)
     size_t n = fread(buf, 1, cap, f);
     fclose(f);
     if (out_len) *out_len = n;
+    return true;
+}
+
+// Create every missing parent directory of an absolute /sdcard path (mkdir -p of
+// the dirname). Best-effort; EEXIST is fine. So a first content update can land
+// files under directories that aren't on the card yet.
+static void mkparents(char *abs_path)
+{
+    for (char *p = abs_path + 1; *p; p++) {
+        if (*p == '/') { *p = '\0'; mkdir(abs_path, 0755); *p = '/'; }
+    }
+}
+
+bool hal_fs_write_atomic(const char *rel, const void *data, size_t len)
+{
+    char path[300]; sd_path(path, sizeof(path), rel);
+    mkparents(path);
+    char tmp[320]; snprintf(tmp, sizeof(tmp), "%s.part", path);
+
+    FILE *f = fopen(tmp, "wb");
+    if (!f) return false;
+    // Same 16KB chunking + breather as hal_state_save, so a big atomic write
+    // can't become one long SD burst (the r2=0x2000 abort).
+    const uint8_t *p = data;
+    size_t left = len;
+    bool ok = true;
+    while (left > 0) {
+        size_t chunk = left > 16384 ? 16384 : left;
+        if (fwrite(p, 1, chunk, f) != chunk) { ok = false; break; }
+        p += chunk;
+        left -= chunk;
+        if (left > 0) vTaskDelay(1);
+    }
+    fclose(f);
+    if (!ok) { unlink(tmp); return false; }
+
+    // FatFs f_rename won't overwrite an existing file, so clear the live file
+    // first. The brief window where neither exists is safe: a power cut there
+    // just leaves the file absent, and content_sync re-fetches it next pass
+    // (the ".part" was fully written before we touched the live file).
+    unlink(path);
+    if (rename(tmp, path) != 0) { unlink(tmp); return false; }
     return true;
 }

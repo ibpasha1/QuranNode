@@ -31,7 +31,7 @@ idf_component_register(
         ${QN_ROOT}/hal
         drivers
     REQUIRES
-        driver fatfs sdmmc vfs esp_timer nvs_flash esp_psram
+        driver fatfs sdmmc vfs esp_timer nvs_flash esp_psram esp_adc
         esp_wifi esp_event esp_netif esp_http_server app_update
         esp_http_client esp_https_ota esp-tls mbedtls
         lwip   # esp_sntp.h — clock sync during the OTA Wi-Fi window

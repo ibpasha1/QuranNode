@@ -96,8 +96,65 @@ esp_err_t display_mgr_init(void)
     return ESP_OK;
 }
 
+#if defined(DISPLAY_ST7796S) && (CANVAS_WIDTH == 320) && (CANVAS_HEIGHT == 480)
+// Dirty-band push. A full 320x480 frame is ~61ms of SPI plus two PSRAM copies,
+// which pinned the whole UI near 11fps — the reader's word highlight could
+// only move every ~90ms, so it visibly trailed the recitation. Most frames
+// change a few rows at most (one highlighted word), so diff the new frame
+// against the last one sent (front_buffer) and push just the changed rows.
+#define ROW_BYTES   (CANVAS_WIDTH * 2)
+#define HEAL_ROWS   32
+#define MERGE_ROWS  12
+static bool s_force_full = true;   // first frame, and after the panel wakes
+static int  s_heal_y;
+
+static void push_frame_dirty(const uint8_t *fb)
+{
+    uint8_t *shadow = front_buffer;
+    if (s_force_full) {
+        s_force_full = false;
+        memcpy(shadow, fb, CANVAS_BUF_SIZE);
+        st7796s_send_framebuffer(&display, shadow, CANVAS_BUF_SIZE);
+        return;
+    }
+
+    // There's no MISO to read the panel back, so a glitched write would
+    // otherwise sit on screen until that region next changed. Treat one small
+    // rotating band as dirty every frame (~4ms): the whole panel is rewritten
+    // about every half second without ever paying for a full push.
+    int h0 = s_heal_y, h1 = h0 + HEAL_ROWS - 1;
+    if (h1 > CANVAS_HEIGHT - 1) h1 = CANVAS_HEIGHT - 1;
+    s_heal_y = (h1 + 1) % CANVAS_HEIGHT;
+
+    // Send each run of changed rows separately. The reader moves a word
+    // highlight mid-screen and a position bar at the bottom on the same
+    // frame; one first-to-last span would drag every row in between along.
+    // Runs closer than MERGE_ROWS are joined — a new address window isn't free.
+    int run0 = -1, run1 = -1;
+    for (int y = 0; y < CANVAS_HEIGHT; y++) {
+        bool dirty = (y >= h0 && y <= h1) ||
+                     memcmp(fb + (size_t)y * ROW_BYTES,
+                            shadow + (size_t)y * ROW_BYTES, ROW_BYTES) != 0;
+        if (!dirty) continue;
+        if (run0 >= 0 && y - run1 > MERGE_ROWS) {
+            st7796s_send_rows(&display, shadow, run0, run1);
+            run0 = -1;
+        }
+        if (run0 < 0) run0 = y;
+        run1 = y;
+        memcpy(shadow + (size_t)y * ROW_BYTES, fb + (size_t)y * ROW_BYTES, ROW_BYTES);
+    }
+    if (run0 >= 0) st7796s_send_rows(&display, shadow, run0, run1);
+}
+#define DISPLAY_DIRTY_PUSH 1
+#endif
+
 void display_mgr_push_frame(const uint8_t *framebuffer)
 {
+#ifdef DISPLAY_DIRTY_PUSH
+    push_frame_dirty(framebuffer);
+    return;
+#endif
     if (s_double_buffered) {
         memcpy(back_buffer, framebuffer, CANVAS_BUF_SIZE);
 
@@ -139,6 +196,9 @@ void display_mgr_set_brightness(uint8_t brightness)
 void display_mgr_on(void)
 {
 #if defined(DISPLAY_ST7796S)
+#ifdef DISPLAY_DIRTY_PUSH
+    s_force_full = true;
+#endif
     st7796s_display_on(&display);
 #elif defined(DISPLAY_ST7789)
     st7789_display_on(&display);

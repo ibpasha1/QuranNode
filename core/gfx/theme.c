@@ -1,4 +1,5 @@
 #include "theme.h"
+#include "ui_font.h"
 #include "plat.h"
 #include <stdio.h>
 
@@ -78,20 +79,20 @@ void theme_clear(Canvas *c) { canvas_clear(c, THEME_BG); }
 int theme_header(Canvas *c, const char *title, color_t title_col,
                  const char *right, color_t right_col)
 {
-    canvas_rect_fill(c, 0, 0, CANVAS_WIDTH, 13, THEME_PANEL);
-    font_draw_string(c, 6, 3, &font_tiny, title, title_col);
+    canvas_rect_fill(c, 0, 0, CANVAS_WIDTH, 14, THEME_PANEL);
+    ui_text(c, 6, 0, &ui_font_cap, title, title_col);
     if (right)
-        font_draw_string_right(c, CANVAS_WIDTH - 6, 3, &font_tiny, right, right_col);
-    canvas_hline(c, 0, 13, CANVAS_WIDTH, THEME_GRID);
-    return 17;
+        ui_text_right(c, CANVAS_WIDTH - 6, 0, &ui_font_cap, right, right_col);
+    canvas_hline(c, 0, 14, CANVAS_WIDTH, THEME_GRID);
+    return 18;
 }
 
 void theme_hint(Canvas *c, const char *hint)
 {
-    int y = CANVAS_HEIGHT - 11;
-    canvas_rect_fill(c, 0, y, CANVAS_WIDTH, 11, THEME_PANEL);
+    int y = CANVAS_HEIGHT - 14;
+    canvas_rect_fill(c, 0, y, CANVAS_WIDTH, 14, THEME_PANEL);
     canvas_hline(c, 0, y, CANVAS_WIDTH, THEME_GRID);
-    font_draw_string(c, 6, y + 2, &font_tiny, hint, THEME_DIM);
+    ui_text(c, 6, y + 1, &ui_font_cap, hint, THEME_DIM);
 }
 
 void theme_sel_block(Canvas *c, int x, int y, int w, int h)
@@ -126,25 +127,26 @@ void theme_keybar(Canvas *c, const KeyChip *chips, int n)
             for (int e = 0; e < k->ev_n; e++)
                 if (k->evs[e] == s_kb_last) { hot = true; break; }
 
-        int kw = font_string_width(&font_tiny, k->key) + 6;
-        canvas_rect_fill(c, x, y + 3, kw, 11, hot ? THEME_ACCENT : THEME_GRID);
-        font_draw_string(c, x + 3, y + 5, &font_tiny, k->key,
-                         hot ? THEME_SEL_TEXT : THEME_TEXT);
+        int kw = ui_text_width(&ui_font_cap, k->key) + 8;
+        canvas_rect_rounded_fill(c, x, y + 2, kw, 12, 3,
+                                 hot ? THEME_ACCENT : THEME_GRID);
+        ui_text(c, x + 4, y + 1, &ui_font_cap, k->key,
+                hot ? THEME_SEL_TEXT : THEME_TEXT);
         x += kw + 4;
-        font_draw_string(c, x, y + 5, &font_tiny, k->action,
-                         hot ? THEME_ACCENT : THEME_DIM);
-        x += font_string_width(&font_tiny, k->action) + 10;
+        ui_text(c, x, y + 1, &ui_font_cap, k->action,
+                hot ? THEME_ACCENT : THEME_DIM);
+        x += ui_text_width(&ui_font_cap, k->action) + 10;
     }
 }
 
 void theme_cell(Canvas *c, int cx, int y, int cellw, const char *s, bool sel, color_t col)
 {
     if (sel) {
-        theme_sel_block(c, cx - cellw / 2, y - 2, cellw, 11);
+        theme_sel_block(c, cx - cellw / 2, y - 2, cellw, 13);
         col = THEME_SEL_TEXT;
     }
-    int tw = font_string_width(&font_tiny, s);
-    font_draw_string(c, cx - tw / 2, y, &font_tiny, s, col);
+    int tw = ui_text_width(&ui_font_cap, s);
+    ui_text(c, cx - tw / 2, y - 1, &ui_font_cap, s, col);
 }
 
 void theme_minimap(Canvas *c, int x, int y, int n, int cur)
@@ -168,8 +170,8 @@ void theme_row(Canvas *c, int y, const char *label, const char *value,
     if (sel) theme_sel_block(c, 0, y - 2, CANVAS_WIDTH, 16);
     color_t lc = sel ? THEME_SEL_TEXT : THEME_LABEL;
     color_t vc = sel ? THEME_SEL_TEXT : (dim ? THEME_DIM : THEME_TEXT);
-    font_draw_string(c, 10, y, &font_small, label, lc);
-    font_draw_string_right(c, CANVAS_WIDTH - 10, y + 1, &font_small, value, vc);
+    ui_text(c, 10, y - 1, &ui_font_body, label, lc);
+    ui_text_right(c, CANVAS_WIDTH - 10, y - 1, &ui_font_body, value, vc);
 }
 
 void theme_bar(Canvas *c, int x, int y, int w, int h, float norm, bool sel)
@@ -216,7 +218,7 @@ void theme_meter(Canvas *c, int x, int y, int w, int h, float level)
 // --- v2 M8-view chrome -----------------------------------------------------
 int theme_title_big(Canvas *c, const char *title, color_t col)
 {
-    font_draw_string(c, 6, 4, &font_medium, title, col);
+    ui_text(c, 6, 2, &ui_font_display, title, col);
     return 26;
 }
 
